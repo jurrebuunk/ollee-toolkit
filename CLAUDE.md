@@ -293,4 +293,5 @@ heart-rate measurements in bpm (2), Counter values (3, bit 14) and Stopwatch tim
 writes steps to steps.csv and the rest to history.csv; `--clear` only after both are on disk. The user's
 steps.csv had 10 temperature rows stored as steps: moved to history.csv (backup steps.csv.bak-2026-12-20).
 +0x48 = daily step goal (`facesettings --step-goal`), bit 5 = goal sound, +0x7c = clock format, 0x39 =
-BLE connection interval in ms (`get connection_interval`), bits 18/25 unread.
+BLE connection interval in ms (`get connection_interval`), bits 18/25 unread. `0x38` = button events `[ALARM, MODE, LIGHT]` (0 none, 1 down, 2 up, 3 held):
+`ollee press BUTTON [click|down|up|hold]`.

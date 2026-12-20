@@ -44,6 +44,7 @@ all firmware 00.01.11): all 29 command handlers are identical apart from their a
 | `0x30` / `0x31` | `0x08010070` / `0x08010114` | BE u32 +0x48 + u8 +0x27 | `facesettings` |
 | `0x32` / `0x33` | `0x08010204` / `0x08010368` | 15 bytes: mask +0x44, auto-sleep +0x50, colour +0x4c, dim +0x26, +0x7c, +0xc0. 0x33 stages the bytes and saves them from a 500 ms timer (event 0x2a, `0x0801519e`); on the watch the read-back changes after 0.7 s | `settings` |
 | `0x29` | `0x08010560` | 3 bytes `[a, b, mode]`: 1 → clock face (`0x0801b828`); 2 → face 2 "hello" greeting: h, he, hel, hell, hello with tones 2093/2637/3136/3136/4186 Hz (C7 E7 G7 G7 C8, `0x0801b858`); else → face 2 shows `a<<8|b` as `  NN  ` + "PC" (`0x0801b7e4`). Any button on face 2 → clock. Nothing saved | `ollee screen` |
+| `0x38` | `0x08010a54` → event 0x2b → `0x0801520c` | 3 bytes `[ALARM, MODE, LIGHT]`, each 0 / 1 down / 2 up / 3 held; raised as the same events as the real buttons (ALARM 0x0b/0x0c/0x11, MODE 0x0d/0x0e/0x12, LIGHT 0x0f/0x10/0x13; pin handler `0x0800bb90`, hold timers `0x0800bd74`/`bd8c`/`bda4`) | `ollee press`, `ollee button` |
 | `0x39` | → `0x08025db8` | BE u16 at RAM `0x20005482`, written only in `0x08024eb4` (an internal radio/BLE handler) | unknown |
 | `0x3A` | `0x08010b20` | 41 bytes weather → +0xc1..+0xe8 (5 × 8) and +0xe9 (no reader) | `ollee weather` |
 | `0x3B` / `0x3C` | `0x08010cdc` / `0x08010db4` | databank, 220 bytes into a 504-byte flash record (the rest is zeroed on write) | `ollee databank` |

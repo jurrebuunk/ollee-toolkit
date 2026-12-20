@@ -141,3 +141,11 @@ async def test_step_goal_and_history_kinds(watch):
     print(f"\nhistory: {hist['pending_records']} records, kinds {kinds}")
     assert all(k is not None for k in kinds)
     print(f"connection interval: {(await watch.read('connection_interval'))}")
+
+
+async def test_press_mode_then_back_to_clock(watch):
+    """0x38 generic event: MODE click moves one face on; MODE hold goes back to the clock face."""
+    r = await watch.button.event("mode", "click")
+    assert r["down"]["ack"] is not None and r["up"]["ack"] is not None
+    r = await watch.button.event("mode", "hold")
+    assert r["ack"] is not None

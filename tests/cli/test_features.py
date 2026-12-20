@@ -248,3 +248,20 @@ async def test_save_splits_history_and_clears_only_when_all_saved(tmp_path):
     assert res["cleared"] and res["other_records"] == 2
     assert "temperature" in (tmp_path / "history.csv").read_text() and "heart_rate" in (tmp_path / "history.csv").read_text()
     assert (tmp_path / "steps.csv").read_text().count("\n") == 2  # header + the one step record
+
+
+def test_button_events():
+    from ollee.firmware.codecs import button
+    assert button.encode_press("light", "down") == button.encode_button("light")
+    assert button.encode_press("alarm", "hold") == button.encode_button("nametag")
+    assert button.encode_press("mode", "hold") == button.encode_button("clock")
+    assert button.encode_press("mode", "up") == bytes([0, 2, 0])
+    with pytest.raises(ValueError):
+        button.encode_press("start")
+
+
+def test_cli_press(capsys):
+    code, out = run(capsys, "press", "mode")
+    assert code == 0 and out["press"]["down"]["sent"] == "00 01 00" and out["press"]["up"]["sent"] == "00 02 00"
+    code, out = run(capsys, "press", "light", "hold")
+    assert code == 0 and out["press"]["sent"] == "00 00 03"

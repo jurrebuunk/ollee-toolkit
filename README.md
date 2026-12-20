@@ -44,24 +44,26 @@ the phone) before connecting from Linux.
 | `ollee scan [--all] [--save]` | find watches; `--save` stores the best match |
 | `ollee use ADDR` | set the default watch |
 | `ollee status` | firmware version and battery |
-| `ollee steps [--limit N]` | show step history (read-only) |
-| `ollee steps --save [CSV] [--clear]` | append history to CSV (default `~/.local/share/ollee/steps.csv`); `--clear` then deletes it from the watch |
+| `ollee steps [--limit N]` | show the history queue: steps, hourly temperature, heart-rate measurements, counter, stopwatch (read-only) |
+| `ollee steps --save [CSV] [--clear]` | append history to CSV: steps to `steps.csv`, temperature / heart rate / counter / stopwatch to `history.csv` (default `~/.local/share/ollee/`); `--clear` then deletes them from the watch |
 | `ollee get [REG…] [--list] [--raw]` | read registers (`version clock alarm timer nametag activity face_settings config weekdays faces databank …`) |
 | `ollee backup [-o FILE\|-]` | JSON snapshot of all readable registers |
 | `ollee nametag TEXT` | name tag, ≤ 6 chars |
-| `ollee settings [--autosleep on\|off] [--autosleep-seconds N] [--backlight RRGGBB] [--dim 0-8] [--ble-always-on on\|off] [--bit N=on\|off --yes-i-know]` | settings (read-modify-write) |
+| `ollee settings [--autosleep on\|off] [--autosleep-seconds N] [--backlight RRGGBB] [--dim 0-8] [--mute/--lift-to-light/--night-mode/--flash-on-alarm/--random-backlight/--motion-sensor/--goal-sound/--temperature-log/--ble-always-on on\|off] [--clock-format 12h\|24h\|watch] [--bedtime HOUR\|off] [--bit N=on\|off --yes-i-know]` | settings (read-modify-write) |
 | `ollee worldtime OFFSET` | World Time face, e.g. `+9`, `-5:30` |
 | `ollee weekdays [L1 … L7]` | weekday labels (none = MO … SU) |
 | `ollee badge N` | notification count in the weekday cells, `0` clears |
 | `ollee alarm [on\|off] [--time HH:MM] [--days …] [--chime on\|off] [--chime-hours 6-19] [--snooze …] [--tone N] [--test]` | daily alarm and hourly chime |
-| `ollee multialarm [SLOT [on\|off\|os] [--time HH:MM] [--sound 0-14]]` | Multi-Alarm face, 5 slots (no slot = show) |
+| `ollee multialarm [SLOT [on\|off\|once] [--time HH:MM] [--sound 0-14]]` | Multi-Alarm face, 5 slots: on = every day, once = rings once (no slot = show) |
 | `ollee databank [SLOT TEXT] [--icon 0-5] [--clear]` | Databank face, 10 × 20 chars (no slot = show) |
 | `ollee weather --day DATE,high=,low=,cond=,… \| --file JSON \| --fetch [--lat --lon] \| --clear` | 5-day forecast for the Weather face (`--fetch` uses Open-Meteo) |
-| `ollee facesettings [--heart-rate 5\|10\|20\|30] [--steps N --yes-i-know]` | Steps / Heart Rate face settings |
+| `ollee facesettings [--step-goal STEPS] [--heart-rate 5\|10\|20\|30]` | daily step goal, Heart Rate face setting |
 | `ollee backlight RRGGBB [--dim 0-8] [--save]` | light the backlight in a colour now (preview unless `--save`) |
 | `ollee timer [--quick 5:00] [--slots 1:00,0:30,…] [--start save\|single\|interval]` | timer; always writes all 10 slots |
 | `ollee faces [--show F,…] [--hide F,…] [--order F,…] [--favorite F\|none]` | faces |
-| `ollee button light\|clock\|nametag\|alarm\|steps` | remote action |
+| `ollee button light\|clock\|nametag\|alarm\|steps` | remote action (named presses) |
+| `ollee press alarm\|mode\|light [click\|down\|up\|hold]` | press any button remotely |
+| `ollee screen hello\|number N\|clock` | "hello" greeting with chime, show a number, or the clock face |
 | `ollee sync [--lat X --lon Y [--save-location]] [--badge N]` | clock + timezone + location in one go |
 | `ollee restore FILE [--only REGS] [--dry-run]` | write back what differs from a backup |
 | `ollee batch [FILE\|-] [--keep-going]` | several commands over ONE connection |

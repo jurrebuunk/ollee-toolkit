@@ -87,6 +87,23 @@ class Button(Feature):
                     "ack": "comes when the overlay closes (not waited for)"}
         return await self._send("remote_button", payload, dry_run=dry_run)
 
+    async def event(self, which: str, kind: str = "down", *, dry_run: bool = False) -> dict[str, Any]:
+        """Any button event: ``which`` alarm/mode/light, ``kind`` down/up/hold or click (down, then up).
+        Holding ALARM on the clock face opens the name tag overlay (quirk ``nametag_late_ack``):
+        that event is sent without waiting for its ack."""
+        if kind == "click":
+            return {"down": await self.event(which, "down", dry_run=dry_run),
+                    "up": await self.event(which, "up", dry_run=dry_run)}
+        payload = button.encode_press(which, kind)
+        q = self.firmware.quirks.get("nametag_late_ack")
+        late = {button.encode_button(a) for a in (q.extra.get("late_ack_actions", ()) if q else ())}
+        if payload in late and not dry_run:
+            cmd = self.firmware.command("remote_button")
+            await self.w.send_no_wait(cmd.target, payload)
+            return {"target": f"0x{cmd.target:02x}", "sent": payload.hex(" "),
+                    "ack": "comes when the overlay closes (not waited for)"}
+        return await self._send("remote_button", payload, dry_run=dry_run)
+
 
 class Screen(Feature):
     """Command 0x29: put something on the watch screen. Nothing is saved."""

@@ -66,7 +66,7 @@ Behaviour that needs workarounds: `docs/QUIRKS.md`.
 | `0x35` | `weekdays` | read | safe | 00.01.11+ | verified | world time offset and weekday labels |  |
 | `0x36` | `set_faces` | write | safe | 00.01.11+ | watch | faces table |  |
 | `0x37` | `faces` | read | safe | 00.01.11+ | watch | enabled faces, favorite and order |  |
-| `0x38` | `remote_button` | action | safe | 00.01.11+ | watch | remote button / screen action |  |
+| `0x38` | `remote_button` | action | safe | 00.01.11+ | watch | button events [ALARM, MODE, LIGHT]: 0 none, 1 down, 2 up, 3 held | handler 0x08010a54 -> event 0x2b -> 0x0801520c |
 | `0x39` | `connection_interval` | read | safe | 00.01.11+ | derived | current BLE connection interval in ms (BE u16) | 0x08025db8 <- 0x08024eb4 (units x 1.25); requested by 0x08024e14 |
 | `0x3A` | `set_weather` | action | safe | 00.01.11+ | watch | 5-day forecast for the Weather face | handler 0x08010b20 |
 | `0x3B` | `set_databank` | write | safe | 00.01.11+ | watch | Databank, all 10 entries (220 bytes) | handler 0x08010cdc |
@@ -100,7 +100,7 @@ Behaviour that needs workarounds: `docs/QUIRKS.md`.
 | `0x35` | R | read of `0x34` | `get weekdays` | verified |
 | `0x36` | W | faces table | written by the CLI | verified |
 | `0x37` | R | faces table: header `04 00000000 00`, then 6-byte `ID 01 HIDDEN 01 STARRED SLOT` (HIDDEN 00 = shown) | `get faces` | watch |
-| `0x38` | W | remote IO: `00 00 01` light, `00 03 00` clock, `03 00 00` name tag, `00 01 00` alarm, `00 00 03` steps | not exposed | openOllee |
+| `0x38` | W | button events `[ALARM, MODE, LIGHT]`, each 0 none / 1 down / 2 up / 3 held (e.g. `00 00 01` light, `03 00 00` hold ALARM = name tag) | `press`, `button` | watch |
 | `0x39` | R | BE u16 BLE connection interval in ms (`00 2d` = 45 ms) | `get connection_interval` | watch |
 | `0x29` | W | screen `[a, b, mode]`: 1 clock face, 2 "hello" greeting + chime, else show number `a<<8\|b` with "PC"; ack only, nothing saved | `screen` | watch |
 | `0x3A` | W | weather: 5 × `[day, month, high, low, uv<<4 \| condition, rain %, humidity %, feels]` (temps signed °C) + 1 unused byte; ack only, no read | `weather` | watch (acked) |

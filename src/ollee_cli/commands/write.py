@@ -163,7 +163,21 @@ async def cmd_button(args) -> int:
     return EXIT_OK
 
 
+async def cmd_press(args) -> int:
+    async with connect(args) as w:
+        res = await w.button.event(args.button, args.kind, dry_run=dry(args))
+    emit_write(args, {"press": res})
+    return EXIT_OK
+
+
 def register(sub, common) -> None:
+    s = sub.add_parser("press", parents=[common], help="press a watch button remotely (any button, down/up/hold)")
+    s.add_argument("button", choices=list(button.BUTTONS))
+    s.add_argument("kind", nargs="?", default="click", choices=["click", *button.PRESS],
+                   help="click = down then up (default); hold = long press")
+    add_write_options(s)
+    s.set_defaults(func=cmd_press)
+
     s = sub.add_parser("nametag", parents=[common], help="set the name tag (<= 6 chars)")
     s.add_argument("text")
     add_write_options(s)
