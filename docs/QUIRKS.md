@@ -14,15 +14,15 @@ Verified firmware: 00.01.11.
 
 | Quirk | Kind | Firmware | Issue |
 |---|---|---|---|
-| [Settings read back stale until reconnect](#config_stale_readback) | workaround | 00.01.11+ | – |
-| [Name tag overlay blocks the link and acks late](#nametag_late_ack) | workaround | 00.01.11+ | – |
-| [Alarm 'play now' only plays the tone](#play_now_ignores_settings) | workaround | 00.01.11+ | – |
-| [Interval timer slots can't be read back](#timer_slots_write_only) | limitation | 00.01.11+ | – |
-| [Watch advertises rarely, and not while the phone is connected](#slow_advertising) | limitation | 00.01.11+ | – |
-| [Every connection closes a step record](#step_record_per_connect) | decoding | 00.01.11+ | – |
-| [Step record times are watch-local, not UTC](#step_times_local) | decoding | 00.01.11+ | – |
-| [Faces table byte 2 means 'hidden'](#faces_byte2_hidden) | decoding | 00.01.11+ | – |
-| [Databank write zeroes the rest of its flash record](#databank_record_zeroed) | decoding | 00.01.11+ | – |
+| [Settings read back stale until reconnect](#config_stale_readback) | workaround | 00.01.11+ | https://github.com/jurrebuunk/ollee-toolkit/issues/1 |
+| [Name tag overlay blocks the link and acks late](#nametag_late_ack) | workaround | 00.01.11+ | https://github.com/jurrebuunk/ollee-toolkit/issues/2 |
+| [Alarm 'play now' only plays the tone](#play_now_ignores_settings) | workaround | 00.01.11+ | https://github.com/jurrebuunk/ollee-toolkit/issues/3 |
+| [Interval timer slots can't be read back](#timer_slots_write_only) | limitation | 00.01.11+ | https://github.com/jurrebuunk/ollee-toolkit/issues/4 |
+| [Watch advertises rarely, and not while the phone is connected](#slow_advertising) | limitation | 00.01.11+ | https://github.com/jurrebuunk/ollee-toolkit/issues/5 |
+| [Every connection closes a step record](#step_record_per_connect) | decoding | 00.01.11+ | https://github.com/jurrebuunk/ollee-toolkit/issues/6 |
+| [Step record times are watch-local, not UTC](#step_times_local) | decoding | 00.01.11+ | https://github.com/jurrebuunk/ollee-toolkit/issues/7 |
+| [Faces table byte 2 means 'hidden'](#faces_byte2_hidden) | decoding | 00.01.11+ | https://github.com/jurrebuunk/ollee-toolkit/issues/8 |
+| [Databank write zeroes the rest of its flash record](#databank_record_zeroed) | decoding | 00.01.11+ | https://github.com/jurrebuunk/ollee-toolkit/issues/9 |
 
 <a id="config_stale_readback"></a>
 ## Settings read back stale until reconnect
@@ -35,6 +35,8 @@ Verified firmware: 00.01.11.
 
 **Better fix to try:** Find what triggers the deferred save so the read-back can be checked in the same connection (e.g. a short wait, or a read that forces the event).
 
+**Issue:** https://github.com/jurrebuunk/ollee-toolkit/issues/1
+
 <a id="nametag_late_ack"></a>
 ## Name tag overlay blocks the link and acks late
 
@@ -45,6 +47,8 @@ Verified firmware: 00.01.11.
 **Workaround now:** The name tag button is sent without waiting; writes are never retried; replies still owed for an earlier request are swallowed for 60 s.
 
 **Better fix to try:** Measure the overlay time and wait exactly that long, or close the overlay with another button action, so the ack can be checked.
+
+**Issue:** https://github.com/jurrebuunk/ollee-toolkit/issues/2
 
 <a id="play_now_ignores_settings"></a>
 ## Alarm 'play now' only plays the tone
@@ -57,6 +61,8 @@ Verified firmware: 00.01.11.
 
 **Better fix to try:** None needed unless a firmware saves and plays in one write.
 
+**Issue:** https://github.com/jurrebuunk/ollee-toolkit/issues/3
+
 <a id="timer_slots_write_only"></a>
 ## Interval timer slots can't be read back
 
@@ -67,6 +73,8 @@ Verified firmware: 00.01.11.
 **Workaround now:** `timer` warns that it rewrites all slots; restore and backup leave the timer out.
 
 **Better fix to try:** Look in the firmware for where the slots are stored and whether any command returns them; otherwise keep a local copy of the last slots written.
+
+**Issue:** https://github.com/jurrebuunk/ollee-toolkit/issues/4
 
 <a id="slow_advertising"></a>
 ## Watch advertises rarely, and not while the phone is connected
@@ -79,6 +87,8 @@ Verified firmware: 00.01.11.
 
 **Better fix to try:** Test whether a button press makes the watch advertise faster; skip the disconnect wait.
 
+**Issue:** https://github.com/jurrebuunk/ollee-toolkit/issues/5
+
 <a id="step_record_per_connect"></a>
 ## Every connection closes a step record
 
@@ -89,6 +99,8 @@ Verified firmware: 00.01.11.
 **Workaround now:** Documented; another reason to use one connection per run.
 
 **Better fix to try:** None on the toolkit side.
+
+**Issue:** https://github.com/jurrebuunk/ollee-toolkit/issues/6
 
 <a id="step_times_local"></a>
 ## Step record times are watch-local, not UTC
@@ -101,6 +113,8 @@ Verified firmware: 00.01.11.
 
 **Better fix to try:** Convert to UTC with the offset from `get clock` (0x24) when saving.
 
+**Issue:** https://github.com/jurrebuunk/ollee-toolkit/issues/7
+
 <a id="faces_byte2_hidden"></a>
 ## Faces table byte 2 means 'hidden'
 
@@ -112,6 +126,8 @@ Verified firmware: 00.01.11.
 
 **Better fix to try:** Check this first on every new firmware.
 
+**Issue:** https://github.com/jurrebuunk/ollee-toolkit/issues/8
+
 <a id="databank_record_zeroed"></a>
 ## Databank write zeroes the rest of its flash record
 
@@ -122,3 +138,5 @@ Verified firmware: 00.01.11.
 **Workaround now:** Always write all 220 bytes (read-modify-write).
 
 **Better fix to try:** Re-check on new firmware in case the rest of the record gets a use.
+
+**Issue:** https://github.com/jurrebuunk/ollee-toolkit/issues/9

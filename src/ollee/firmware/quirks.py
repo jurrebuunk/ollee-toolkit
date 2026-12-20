@@ -13,6 +13,7 @@ from .spec import Quirk
 QUIRKS: list[Quirk] = [
     Quirk(
         "config_stale_readback", "Settings read back stale until reconnect", since=FW_00_01_11,
+        tracker="https://github.com/jurrebuunk/ollee-toolkit/issues/1",
         commands=("set_config", "config"), kind="workaround",
         seen="After a 0x33 write, 0x32 keeps returning the old bytes until the next connection. The firmware "
              "stages the bytes (0x08010368) and saves them later from an event (0x0801519e).",
@@ -23,6 +24,7 @@ QUIRKS: list[Quirk] = [
     ),
     Quirk(
         "nametag_late_ack", "Name tag overlay blocks the link and acks late", since=FW_00_01_11,
+        tracker="https://github.com/jurrebuunk/ollee-toolkit/issues/2",
         commands=("remote_button",), kind="workaround",
         seen="While the name tag overlay is on screen (a few seconds) the watch answers nothing; it acks "
              "0x38 (03 00 00) only when the overlay closes.",
@@ -34,6 +36,7 @@ QUIRKS: list[Quirk] = [
     ),
     Quirk(
         "play_now_ignores_settings", "Alarm 'play now' only plays the tone", since=FW_00_01_11,
+        tracker="https://github.com/jurrebuunk/ollee-toolkit/issues/3",
         commands=("set_alarm",), kind="workaround",
         seen="A 0x25 write with byte 8 (playNow) set plays tone byte 6 and saves nothing (0x0800fa98).",
         workaround="`alarm --test` sends the settings first, then a separate play-now write.",
@@ -41,6 +44,7 @@ QUIRKS: list[Quirk] = [
     ),
     Quirk(
         "timer_slots_write_only", "Interval timer slots can't be read back", since=FW_00_01_11,
+        tracker="https://github.com/jurrebuunk/ollee-toolkit/issues/4",
         commands=("set_timers", "timer"), kind="limitation",
         seen="0x2C returns only [h, m, s, state]; the 10 interval slots that 0x26 writes have no read.",
         workaround="`timer` warns that it rewrites all slots; restore and backup leave the timer out.",
@@ -49,6 +53,7 @@ QUIRKS: list[Quirk] = [
     ),
     Quirk(
         "slow_advertising", "Watch advertises rarely, and not while the phone is connected", since=FW_00_01_11,
+        tracker="https://github.com/jurrebuunk/ollee-toolkit/issues/5",
         kind="limitation",
         seen="About one advert every 8 s in 'BLE always on' mode, none while the iPhone app is connected. "
              "A connect takes 16-23 s.",
@@ -57,6 +62,7 @@ QUIRKS: list[Quirk] = [
     ),
     Quirk(
         "step_record_per_connect", "Every connection closes a step record", since=FW_00_01_11,
+        tracker="https://github.com/jurrebuunk/ollee-toolkit/issues/6",
         commands=("activity", "activity_record"), kind="decoding",
         seen="Each BLE connect ends the current step record, so the queue grows by one per connection.",
         workaround="Documented; another reason to use one connection per run.",
@@ -64,6 +70,7 @@ QUIRKS: list[Quirk] = [
     ),
     Quirk(
         "step_times_local", "Step record times are watch-local, not UTC", since=FW_00_01_11,
+        tracker="https://github.com/jurrebuunk/ollee-toolkit/issues/7",
         commands=("activity_record",), kind="decoding",
         seen="Start/end in 0x28 records count seconds of the watch's local clock.",
         workaround="Shown without a timezone and labelled watch-local.",
@@ -71,6 +78,7 @@ QUIRKS: list[Quirk] = [
     ),
     Quirk(
         "faces_byte2_hidden", "Faces table byte 2 means 'hidden'", since=FW_00_01_11,
+        tracker="https://github.com/jurrebuunk/ollee-toolkit/issues/8",
         commands=("faces", "set_faces"), kind="decoding",
         seen="On this firmware byte 2 of a face record is HIDDEN (0 = shown); older community notes say "
              "'enabled'.",
@@ -79,6 +87,7 @@ QUIRKS: list[Quirk] = [
     ),
     Quirk(
         "databank_record_zeroed", "Databank write zeroes the rest of its flash record", since=FW_00_01_11,
+        tracker="https://github.com/jurrebuunk/ollee-toolkit/issues/9",
         commands=("set_databank",), kind="decoding",
         seen="The databank lives in a 504-byte flash record; a write keeps the 220 databank bytes and zeroes "
              "the rest (0x0801175c). Nothing else uses that space now.",
