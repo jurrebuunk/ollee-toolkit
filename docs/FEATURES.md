@@ -40,7 +40,8 @@ Confirmed: **lib** = tested against captured frames only · **watch** = tested o
 | Weather face: 5-day forecast | ✅ (watch acks; no read exists; "d" view = humidity is a guess) | `ollee weather --day/--file/--fetch/--clear` | `0x3A` | watch 01.05.0000.01.11 (acked) | 4 |
 | Weather from Open-Meteo | ✅ (not in app; sends only lat/lon) | `ollee weather --fetch` | – | lib | 4 |
 | Heart Rate face setting (5/10/20/30) | ✅ | `ollee facesettings --heart-rate N` | `0x30`/`0x31` | watch 01.05.0000.01.11 | 4 |
-| Steps face setting (+0x48, reads 100) | 🟡 raw value, meaning unknown | `ollee facesettings --steps N --yes-i-know` | `0x30`/`0x31` | watch 01.05.0000.01.11 (read) | 4 |
+| Daily step goal | ✅ | `ollee facesettings --step-goal N` | `0x30`/`0x31` | watch 01.05.0000.01.11 | 7 |
+| Step-goal sound, temperature log, clock format 12h/24h | ✅ named from the firmware | `ollee settings --goal-sound/--temperature-log on\|off --clock-format 12h\|24h\|watch` | `0x33` bits 5, 2, byte 13 | firmware | 7 |
 | Backlight dimming 0–8 | ✅ | `ollee settings --dim N` | `0x33` byte 12 | lib | 4 |
 | Backlight live preview / save + show | ✅ | `ollee backlight RRGGBB [--dim] [--save]` | `0x22` | watch 01.05.0000.01.11 (preview) | 4 |
 | "BLE always on" toggle | ✅ bit 13 (firmware switches the advertising mode) | `ollee settings --ble-always-on on\|off` | `0x33` bit 13 | firmware | 4 |
@@ -55,8 +56,9 @@ Confirmed: **lib** = tested against captured frames only · **watch** = tested o
 | Forge App Store | 🚫 (use app / emulator) | – | cloud | – | – |
 | Step history (read, no delete) | ✅ | `ollee steps` | `0x27/0x28` | watch 01.05.0000.01.11 | 1 |
 | Step history: save to CSV, then clear | ✅ (clears only after the CSV is checked) | `ollee steps --save [CSV] [--clear]` | `0x2D` | watch 01.05.0000.01.11 | 2 |
-| HR / temperature history | 🚫 the watch has no command for it (firmware 00.01.11) | – | – | – | – |
-| Today's steps / live values | ❓ no read command found; `0x39` (reads 45) unknown | – | `0x39`? | – | later |
+| Temperature history (hourly) and heart-rate measurements | ✅ in the history queue (types 1 and 2) → history.csv | `ollee steps [--save] [--clear]` | `0x27/0x28` | watch 01.05.0000.01.11 (temperature) | 7 |
+| Today's steps / live values | 🚫 today's count stays in RAM; no command returns it (firmware 00.01.11) | – | – | firmware | – |
+| BLE connection interval | ✅ (not in app) | `ollee get connection_interval` | `0x39` | watch 01.05.0000.01.11 | 7 |
 | Apple Health / Google Health export | 🚫 (export CSV later instead) | – | – | – | – |
 | Ollee account / cloud | 🚫 | – | – | – | – |
 | Background sync | 🚫 by choice (toolkit only) | – | – | – | – |

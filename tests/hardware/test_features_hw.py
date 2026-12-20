@@ -121,7 +121,23 @@ async def test_named_settings_and_bedtime(watch):
     orig = await watch.read_payload("config")
     cur = config.decode_config(orig)
     new_bed = 3 if cur.get("bedtime_hour") != 3 else 4
-    r = await watch.settings.set(named={"mute": not cur["mute"]}, bedtime_hour=new_bed)
+    fmt = "24h" if cur.get("clock_format") != "24h" else "12h"
+    r = await watch.settings.set(named={"mute": not cur["mute"]}, bedtime_hour=new_bed, clock_format=fmt)
     assert r["verified"] is True and r["after"]["mute"] is (not cur["mute"]) and r["after"]["bedtime_hour"] == new_bed
+    assert r["after"]["clock_format"] == fmt
     back = await watch.write_verified(T("set_config"), orig)
     assert back["verified"] is True
+
+
+async def test_step_goal_and_history_kinds(watch):
+    orig = await watch.read_payload("face_settings")
+    goal = (await watch.face_settings.get())["step_goal"]
+    r = await watch.face_settings.set(step_goal=goal + 500)
+    assert r["verified"] and r["after"]["step_goal"] == goal + 500
+    back = await watch.write_verified(T("set_face_settings"), orig)
+    assert back["verified"]
+    hist = await watch.steps.read()  # read-only: nothing is deleted
+    kinds = sorted({x.get("kind") for x in hist["records"]})
+    print(f"\nhistory: {hist['pending_records']} records, kinds {kinds}")
+    assert all(k is not None for k in kinds)
+    print(f"connection interval: {(await watch.read('connection_interval'))}")

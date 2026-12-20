@@ -55,10 +55,19 @@ async def cmd_steps(args) -> int:
     if args.json:
         emit(args, data)
     else:
-        print(f"{data['pending_records']} step record(s) on the watch (not deleted; times are watch-local)")
+        print(f"{data['pending_records']} history record(s) on the watch (not deleted; times are watch-local)")
         for r in data["records"]:
-            if "steps" in r:
-                print(f"  {r['start']}  ->  {r['end']}  {r['steps']:>6} steps  flags=0x{r['type_flags']:x}")
+            k = r.get("kind")
+            if k == "steps":
+                print(f"  {r['start']}  ->  {r['end']}  {r['steps']:>6} steps")
+            elif k == "temperature":
+                print(f"  {r['start']}  ->  {r['end']}  {r['temperature_c']:>6} °C")
+            elif k == "heart_rate":
+                print(f"  {r['start']}  {r['bpm']:>6} bpm (heart rate)")
+            elif k == "counter":
+                print(f"  {r['start']}  {r['count']:>6} (counter)")
+            elif k:
+                print(f"  {r['start']}  {k}: {r['value']}")
             else:
                 print(f"  undecodable record: {r.get('raw')}  {r.get('warnings')}")
     return EXIT_OK
@@ -88,7 +97,7 @@ def register(sub, common) -> None:
     s.add_argument("--raw", action="store_true", help="include raw payload hex")
     s.set_defaults(func=cmd_get)
 
-    s = sub.add_parser("steps", parents=[common], help="step history: show, save to CSV, or save + clear")
+    s = sub.add_parser("steps", parents=[common], help="history (steps, temperature, heart rate, counter, stopwatch): show, save to CSV, or save + clear")
     s.add_argument("--limit", type=int, help="show at most N records")
     s.add_argument("--save", nargs="?", const="", metavar="CSV",
                    help="append all records to CSV (default ~/.local/share/ollee/steps.csv)")

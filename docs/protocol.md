@@ -58,7 +58,7 @@ Behaviour that needs workarounds: `docs/QUIRKS.md`.
 | `0x2D` | `commit_activity` | delete | destructive | 00.01.11+ | verified | deletes the step records already read | openOllee |
 | `0x2E` | `nametag` | read | safe | 00.01.11+ | watch | name tag (hold ALARM on the clock face) |  |
 | `0x2F` | `set_nametag` | write | safe | 00.01.11+ | watch | name tag, <= 6 chars |  |
-| `0x30` | `face_settings` | read | safe | 00.01.11+ | watch | Steps face value (+0x48) and Heart Rate face setting 5/10/20/30 (+0x27) | handler 0x08010070 |
+| `0x30` | `face_settings` | read | safe | 00.01.11+ | watch | daily step goal (+0x48) and Heart Rate face setting 5/10/20/30 (+0x27) | handler 0x08010070 |
 | `0x31` | `set_face_settings` | write | safe | 00.01.11+ | watch | write of face_settings (5 bytes) | handler 0x08010114 |
 | `0x32` | `config` | read | safe | 00.01.11+ | watch | settings bitmask, auto-sleep, backlight | handler 0x08010204 |
 | `0x33` | `set_config` | write | safe | 00.01.11+ | watch | settings (read-modify-write only) | handler 0x08010368, committed later by 0x0801519e |
@@ -67,7 +67,7 @@ Behaviour that needs workarounds: `docs/QUIRKS.md`.
 | `0x36` | `set_faces` | write | safe | 00.01.11+ | watch | faces table |  |
 | `0x37` | `faces` | read | safe | 00.01.11+ | watch | enabled faces, favorite and order |  |
 | `0x38` | `remote_button` | action | safe | 00.01.11+ | watch | remote button / screen action |  |
-| `0x39` | `unknown_39` | read | safe | 00.01.11+ | unknown | unknown register 0x39 (BE u16 from RAM 0x20005482) | 0x08025db8, written by 0x08024eb4 |
+| `0x39` | `connection_interval` | read | safe | 00.01.11+ | derived | current BLE connection interval in ms (BE u16) | 0x08025db8 <- 0x08024eb4 (units x 1.25); requested by 0x08024e14 |
 | `0x3A` | `set_weather` | action | safe | 00.01.11+ | watch | 5-day forecast for the Weather face | handler 0x08010b20 |
 | `0x3B` | `set_databank` | write | safe | 00.01.11+ | watch | Databank, all 10 entries (220 bytes) | handler 0x08010cdc |
 | `0x3C` | `databank` | read | safe | 00.01.11+ | watch | Databank face: 10 x 20 chars | handler 0x08010db4 |
@@ -85,23 +85,23 @@ Behaviour that needs workarounds: `docs/QUIRKS.md`.
 | `0x25` | W | alarm record, 13 bytes (see below) + 5 Multi-Alarm slots `[hour, minute, state 0 off / 1 on (every day) / 2 once ("oS", reset to 0 after ringing), sound 0–14]`; playNow ≠ 0 only plays tone byte 6 and saves nothing | written by the CLI | verified |
 | `0x26` | W | timers: `HH MM SS MODE` + 10 × LE u32 seconds; MODE 0 save, 1 single, 2 interval | written by the CLI | verified |
 | `0x27` | R | BE u32 number of pending step records | `get activity` | openOllee |
-| `0x28` | R | next step record (cursor): BE u32 typeFlags, start, end, steps; times are watch-local seconds; the watch closes a record on every BLE connect | `steps` | watch |
+| `0x28` | R | next history record (cursor): BE u32 type (0 steps, 1 temperature in 1/100 °C, 2 heart rate bpm, 3 counter, 6 stopwatch), start, end, value; times are watch-local seconds; the watch closes a record on every BLE connect | `steps` | watch |
 | `0x2A` | R | version: `DEADBEEF` + hw (8 chars) + fw (8 chars) + `DEADBEEF`; BE u16 battery mV at payload offset 34 | `status` | watch |
 | `0x2B` | R | alarm read-back: 12 bytes (no playNow); then the 5 Multi-Alarm slots (20 bytes; `0C 00 00 00` = 12:00 off) | `get alarm` | watch |
 | `0x2C` | R | quick timer `[h, m, s, mode]`; fw 00.01.11 sends no interval slots | `get timer` | watch |
 | `0x2D` | – | **COMMIT_ACTIVITY**: empty payload, deletes the records already read; needs `--yes-i-know` | not exposed | openOllee |
 | `0x2E` | R | name tag, 6 ASCII (was mistaken for a temperature cache) | `get nametag` | watch |
 | `0x2F` | W | name tag, ≤ 6 ASCII | written by the CLI | verified |
-| `0x30` | R | face settings: BE u32 Steps-face value (config +0x48, reads 100, meaning unknown) + u8 Heart Rate face setting 5/10/20/30 (+0x27) | `get face_settings` | watch |
+| `0x30` | R | face settings: BE u32 daily step goal (config +0x48) + u8 Heart Rate face setting 5/10/20/30 (+0x27) | `get face_settings` | watch |
 | `0x31` | W | write of `0x30` (5 bytes) | `facesettings` | watch |
-| `0x32` | R | config: BE u32 settings mask (bits: see FINDINGS.md "Settings mask"), BE u32 autosleep s, `FF RR GG BB` backlight, u8 backlight dim 0..8, u8 config +0x7c (unknown), u8 bedtime hour + 1 (0 = off) | `get config` | watch |
+| `0x32` | R | config: BE u32 settings mask (bits: see FINDINGS.md "Settings mask"), BE u32 autosleep s, `FF RR GG BB` backlight, u8 backlight dim 0..8, u8 clock format (1 = 12h, 2 = 24h, 0 = switchable on the watch), u8 bedtime hour + 1 (0 = off) | `get config` | watch |
 | `0x33` | W | config write (read-modify-write only!). Acked and applied, but `0x32` returns the old bytes until the next connection | `settings` | watch |
 | `0x34` | W | BE i32 world-time offset s + 7 × 2-char weekday labels | written by the CLI | verified |
 | `0x35` | R | read of `0x34` | `get weekdays` | verified |
 | `0x36` | W | faces table | written by the CLI | verified |
 | `0x37` | R | faces table: header `04 00000000 00`, then 6-byte `ID 01 HIDDEN 01 STARRED SLOT` (HIDDEN 00 = shown) | `get faces` | watch |
 | `0x38` | W | remote IO: `00 00 01` light, `00 03 00` clock, `03 00 00` name tag, `00 01 00` alarm, `00 00 03` steps | not exposed | openOllee |
-| `0x39` | R | BE u16 from RAM 0x20005482, set by an internal radio/BLE handler; reads `00 2d`; meaning unknown | raw | unknown |
+| `0x39` | R | BE u16 BLE connection interval in ms (`00 2d` = 45 ms) | `get connection_interval` | watch |
 | `0x29` | W | screen `[a, b, mode]`: 1 clock face, 2 "hello" greeting + chime, else show number `a<<8\|b` with "PC"; ack only, nothing saved | `screen` | watch |
 | `0x3A` | W | weather: 5 × `[day, month, high, low, uv<<4 \| condition, rain %, humidity %, feels]` (temps signed °C) + 1 unused byte; ack only, no read | `weather` | watch (acked) |
 | `0x3B` | W | databank: 220 bytes = 10 × `[icon, text 20 bytes NUL-padded, pad]` | `databank` | watch |

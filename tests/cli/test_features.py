@@ -110,7 +110,9 @@ def test_clock_read():
 
 
 def test_face_settings():
-    assert face_settings.decode_face_settings(REAL_30) == {"steps_setting": 100, "heart_rate_setting": 20}
+    assert face_settings.decode_face_settings(REAL_30) == {"step_goal": 100, "steps_setting": 100,
+                                                           "heart_rate_setting": 20}
+    assert face_settings.apply_face_settings(REAL_30, step_goal=9000) == bytes.fromhex("0000232814")
     assert face_settings.apply_face_settings(REAL_30, heart_rate=5) == bytes.fromhex("0000006405")
     with pytest.raises(ValueError):
         face_settings.apply_face_settings(REAL_30, heart_rate=7)
@@ -159,7 +161,8 @@ def test_cli_weather_facesettings_backlight_settings(capsys):
     assert run(capsys, "weather")[0] == 2
     code, out = run(capsys, "facesettings", "--heart-rate", "10")
     assert code == 0 and out["face_settings"]["after"]["heart_rate_setting"] == 10
-    assert run(capsys, "facesettings", "--steps", "50")[0] == 2  # unknown meaning: needs --yes-i-know
+    code, out = run(capsys, "facesettings", "--step-goal", "8000")
+    assert code == 0 and out["face_settings"]["after"]["step_goal"] == 8000
     code, out = run(capsys, "backlight", "ff0000", "--dim", "2")
     assert code == 0 and out["backlight"]["sent"] == "02 ff 00 00 02" and out["backlight"]["saved"] is False
     code, out = run(capsys, "settings", "--dim", "4", "--ble-always-on", "on")
@@ -220,3 +223,28 @@ def test_cli_screen_and_named_settings(capsys):
     assert code == 0 and out["config"]["after"]["mute"] and out["config"]["after"]["lift_to_light"]
     code, out = run(capsys, "multialarm", "3", "once", "--time", "6:00")
     assert code == 0 and out["multi_alarm"]["after"]["multi_alarm"][2]["state"] == "once"
+
+
+def test_history_record_kinds():
+    from ollee.firmware.codecs import activity
+    rec = lambda t, a, b, v: b"".join(x.to_bytes(4, "big") for x in (t, a, b, v))  # noqa: E731
+    assert activity.decode_activity_record(rec(0, 100, 200, 42))["steps"] == 42
+    t = activity.decode_activity_record(rec(1, 7200, 10800, 2031))
+    assert t["kind"] == "temperature" and t["temperature_c"] == 20.31
+    assert activity.decode_activity_record(rec(2, 100, 0, 72))["bpm"] == 72
+    assert activity.decode_activity_record(rec(3, 100, 0, 9))["count"] == 9
+    assert activity.decode_activity_record(rec(6, 100, 100, 5))["kind"] == "stopwatch"
+
+
+async def test_save_splits_history_and_clears_only_when_all_saved(tmp_path):
+    from ollee import FakeLink, Watch
+    from ollee.firmware.samples.fw_00_01_11 import activity_record
+    link = FakeLink()
+    link.activity = [activity_record(1_765_000_000, 500), activity_record(1_765_003_600, 2031, flags=1),
+                     activity_record(1_765_007_200, 72, flags=2)]
+    link.replies[0x27] = (3).to_bytes(4, "big")
+    async with Watch(link) as w:
+        res = await w.steps.save(tmp_path / "steps.csv", clear=True)
+    assert res["cleared"] and res["other_records"] == 2
+    assert "temperature" in (tmp_path / "history.csv").read_text() and "heart_rate" in (tmp_path / "history.csv").read_text()
+    assert (tmp_path / "steps.csv").read_text().count("\n") == 2  # header + the one step record

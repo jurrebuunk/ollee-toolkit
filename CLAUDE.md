@@ -284,3 +284,13 @@ motion_sensor(0); bedtime hour (+0xc0); Multi-Alarm state 2 = once; `0x29` = `ol
 watch saves 0x33 from a 500 ms timer; read-back after 0.7 s works, so settings writes are now
 verified in the same connection (poll up to 3 s). Still open: +0x48, weather "d", +0x7c, 0x39,
 World Time +6:00.
+
+## 0.7.0, 2026-12-20: history kinds, step goal, connection interval, clock format (pushed to main)
+
+The user wants plain pushes to main (no PRs). From the DeepSeek session's later summary, checked in the
+firmware: the history queue (0x27/0x28/0x2D) holds steps (type 0), hourly temperature in 1/100 °C (1, bit 2),
+heart-rate measurements in bpm (2), Counter values (3, bit 14) and Stopwatch times (6, bit 15). `steps --save`
+writes steps to steps.csv and the rest to history.csv; `--clear` only after both are on disk. The user's
+steps.csv had 10 temperature rows stored as steps: moved to history.csv (backup steps.csv.bak-2026-12-20).
++0x48 = daily step goal (`facesettings --step-goal`), bit 5 = goal sound, +0x7c = clock format, 0x39 =
+BLE connection interval in ms (`get connection_interval`), bits 18/25 unread.

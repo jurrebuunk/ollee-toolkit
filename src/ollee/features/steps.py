@@ -1,4 +1,5 @@
-"""Step history: count, read (never deletes), save to CSV and optionally clear."""
+"""History queue (steps, temperature, heart rate, counter, stopwatch): count, read
+(never deletes), save to CSV and optionally clear."""
 
 from __future__ import annotations
 
@@ -19,17 +20,24 @@ class Steps(Feature):
         return await self.w.activity(limit=limit)
 
     async def save(self, path: Path, *, clear: bool = False) -> dict[str, Any]:
-        """Append all pending records to a CSV; with ``clear``, delete them from the watch
-        only after every record is confirmed in the file."""
+        """Append all pending records to CSV: steps to ``path``, every other kind to
+        history.csv next to it. With ``clear``, delete them from the watch only after
+        every record is confirmed on disk (0x2D deletes all records that were read)."""
         data = await self.w.activity()
         records = data["records"]
-        broken = [r for r in records if "steps" not in r]
+        broken = [r for r in records if "kind" not in r]
         if broken:
             raise ValueError(f"{len(broken)} undecodable record(s); not saving or clearing anything")
-        new = steps_csv.append_steps_csv(path, records)
+        steps = [r for r in records if r["kind"] == "steps"]
+        other = [r for r in records if r["kind"] != "steps"]
+        hist = steps_csv.history_path(path)
+        new = steps_csv.append_steps_csv(path, steps)
+        new_other = steps_csv.append_steps_csv(hist, other, steps_csv.HISTORY_FIELDS) if other else 0
         out: dict[str, Any] = {"read": len(records), "new_in_file": new, "file": str(path), "cleared": False}
+        if other:
+            out.update({"other_records": len(other), "new_in_history_file": new_other, "history_file": str(hist)})
         if clear and records:
-            on_disk = steps_csv.keys_in(path)
+            on_disk = steps_csv.keys_in(path) | {k for k in steps_csv.keys_in(hist)}
             missing = [r for r in records if (r["start_epoch"], r["end_epoch"]) not in on_disk]
             if missing:
                 raise RuntimeError(f"{len(missing)} record(s) not found in {path} after saving; not clearing")

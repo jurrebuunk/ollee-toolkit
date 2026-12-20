@@ -35,7 +35,7 @@ def _faces_payload() -> bytes:
     return bytes.fromhex("040000000000") + recs
 
 
-def activity_record(start: int, steps: int, flags: int = 1) -> bytes:
+def activity_record(start: int, steps: int, flags: int = 0) -> bytes:
     return b"".join(v.to_bytes(4, "big") for v in (flags, start, start + 3600, steps))
 
 
@@ -48,7 +48,7 @@ WATCH: dict[str, bytes] = {
     "timer": h("00050000"),
     "nametag": b"OLLEE ",
     "activity": h("00000011"),
-    "face_settings": h("0000006414"),
+    "face_settings": h("0000232814"),  # step goal 9000
     "config": h("024e742d00000005ff0069ff000002"),
     "weekdays": h("000054604d4f545557455448465253415355"),
     "faces": h(
@@ -58,7 +58,7 @@ WATCH: dict[str, bytes] = {
         "110100010010" "12010001000f" "130100010009" "140100010002" "150100010004"
     ),
     "databank": (bytes([0]) + b"Hello world".ljust(20, b"\x00") + b"\x00") + bytes(22 * 9),
-    "unknown_39": h("002d"),
+    "connection_interval": h("002d"),
 }
 
 ACTIVITY = [activity_record(1_765_000_000, 1234), activity_record(1_765_003_600, 567)]

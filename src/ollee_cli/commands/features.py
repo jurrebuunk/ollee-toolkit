@@ -7,6 +7,7 @@ the watch has a read command (weather and the live backlight have none).
 
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 
@@ -97,17 +98,15 @@ async def cmd_weather(args) -> int:
 
 # -- Steps / Heart Rate face settings (0x30 / 0x31) -----------------------------------------------
 async def cmd_facesettings(args) -> int:
-    if args.heart_rate is None and args.steps is None:
+    if args.heart_rate is None and args.steps is None and args.step_goal is None:
         async with connect(args) as w:
             data = await w.read("face_settings")
         data.pop("raw", None)
         emit(args, data)
         return EXIT_OK
-    if args.steps is not None and not args.yes_i_know:
-        raise CliError("the meaning of the steps setting is not known yet; add --yes-i-know to write it",
-                       EXIT_USAGE)
     async with connect(args) as w:
-        res = await w.face_settings.set(heart_rate=args.heart_rate, steps=args.steps, dry_run=dry(args))
+        res = await w.face_settings.set(heart_rate=args.heart_rate, step_goal=args.step_goal, steps=args.steps,
+                                        dry_run=dry(args))
     emit_write(args, {"face_settings": res})
     return EXIT_OK
 
@@ -172,10 +171,11 @@ def register(sub, common) -> None:
     add_write_options(s)
     s.set_defaults(func=cmd_weather)
 
-    s = sub.add_parser("facesettings", parents=[common], help="Steps / Heart Rate face settings (0x30/0x31)")
+    s = sub.add_parser("facesettings", parents=[common], help="daily step goal / Heart Rate face setting (0x30/0x31)")
+    s.add_argument("--step-goal", type=int, metavar="STEPS", help="daily step goal")
     s.add_argument("--heart-rate", type=int, choices=face_settings.HEART_RATE_VALUES)
-    s.add_argument("--steps", type=int, help="raw steps-face value (meaning unknown, needs --yes-i-know)")
-    s.add_argument("--yes-i-know", action="store_true")
+    s.add_argument("--steps", type=int, help=argparse.SUPPRESS)  # pre-0.7 name of --step-goal
+    s.add_argument("--yes-i-know", action="store_true", help=argparse.SUPPRESS)
     add_write_options(s)
     s.set_defaults(func=cmd_facesettings)
 

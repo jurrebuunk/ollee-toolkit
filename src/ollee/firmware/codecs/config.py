@@ -5,7 +5,9 @@ Firmware 00.01.11 (0x32 handler 0x08010204, 0x33 handler 0x08010368 + 0x0801519e
 FF RR GG BB backlight colour (+0x4c), u8 backlight dim shift 0..8 (+0x26: each colour
 channel is shifted right by it, so 0 = full, 8 = off), u8 +0x7c, u8 bedtime (+0xc0).
 
-+0x7c is only read by 0x08016894 (clock face); its meaning is not known yet.
++0x7c is the clock format, read by the clock face (0x08016894): 1 = 12h, 2 = 24h; 0 (and 3+)
+leave the format as it is and let the clock face's button switch it (RAM 0x20002582 enables
+that toggle, 0x20004920 is the 12h flag every face reads via 0x080167b4).
 +0xc0 is a bedtime hour, stored as hour + 1 (0 = off): on the hourly tick
 (0x0801cf64) the watch switches to the clock face and turns the motion sensor
 off until a button is pressed (0x0801cfb4).
@@ -32,9 +34,11 @@ MAX_DIM = 8
 BIT_NOTES = {
     0: "motion sensor on: step counting and gestures (0x0801c740 switches the sensor on/off)",
     1: "when clear, leaving the clock face starts a timer back to it (event 0x30, 0x0801ce34)",
-    2: "motion-sensor option passed to the sensor setup (0x08012b48); also used by the Temperature face",
+    2: "temperature log: hourly temperature record into the history queue (0x08021ed0 -> 0x08022068); "
+       "also passed to the motion-sensor setup",
     3: "motion-sensor option passed to the sensor setup (0x08012b48)",
     4: "mute: short sounds 0-4 (button beeps) are skipped; alarm sounds still play (0x0800c760)",
+    5: "goal sound: play sound 2 when the daily step goal is reached (event 0x2d -> 0x0801c004)",
     6: "auto-sleep; cleared by the firmware when an alarm rings (0x08016cfc)",
     7: "light timing, bit 0 of a 3-bit code (bits 7-9): 1 = 1 s, 2 = 2 s, 3 = 3 s, 4 = 5 s, 5 = 10 s (0x0801c9e4)",
     8: "light timing, bit 1 of the bits 7-9 code",
@@ -43,12 +47,15 @@ BIT_NOTES = {
     11: "changes how the screen switches between faces (0x08014f80 -> 0x08024360)",
     12: "event 0x12 returns to the clock face from any other face (0x0801cd4c)",
     13: "BLE always on: switches the advertising mode (0x08025d58)",
-    14: "Counter face: extra feedback when the counter is cleared (0x08017020)",
+    14: "Counter face: when the counter is cleared, beep and log the count to the history queue (0x08011914)",
+    15: "Stopwatch: log the stopwatch time to the history queue (0x0801dacc)",
     16: "lift to light: the motion gesture lights the backlight 1.5 s on the clock face (0x0801cd6c)",
     19: "Steps face option (0x0801bbbc)",
     20: "flash the light while an alarm, timer or Multi-Alarm slot rings (0x0801b584)",
     21: "motion-sensor option passed to the sensor setup (0x08012b48)",
-    22: "clock face option (0x08016894)",
+    18: "no code reads it",
+    22: "clock face: registers a handler for the wrist gesture event 0x1f (0x08016c78)",
+    25: "no code reads it",
     23: "alarm face: runs the motion-sensor handler while ringing (0x08015b70)",
     24: "night mode: after sunset mute button beeps, and lift-to-light works only then (0x0801cba0)",
     26: "random backlight colour each time the light turns on (hardware RNG, 0x0800ef68)",
@@ -58,12 +65,16 @@ BIT_NOTES = {
 NAMED_BITS = {
     "motion_sensor": 0,
     "mute": 4,
+    "goal_sound": 5,
+    "temperature_log": 2,
     "lift_to_light": 16,
     "flash_on_alarm": 20,
     "night_mode": 24,
     "random_backlight": 26,
 }
 BEDTIME_OFFSET = 14
+CLOCK_FORMAT_OFFSET = 13
+CLOCK_FORMATS = {0: "watch", 1: "12h", 2: "24h"}  # "watch" = switchable with the clock face's button
 LIGHT_SECONDS = {0: None, 1: 1, 2: 2, 3: 3, 4: 5, 5: 10, 6: 3}
 
 
@@ -85,6 +96,8 @@ def decode_config(p: bytes) -> Decoded:
     code = mask >> 7 & 7
     out["light_code"] = code
     out["light_seconds"] = LIGHT_SECONDS.get(code)
+    if len(p) > CLOCK_FORMAT_OFFSET:
+        out["clock_format"] = CLOCK_FORMATS.get(p[CLOCK_FORMAT_OFFSET], "watch")
     for i, key in ((DIM_OFFSET, "backlight_dim"), (13, "byte_7c"), (14, "byte_c0")):
         if len(p) > i:
             out[key] = p[i]
@@ -115,6 +128,7 @@ def apply_config(
     dim: int | None = None,
     bits: dict[int, bool] | None = None,
     bedtime_hour: int | str | None = None,
+    clock_format: str | None = None,
 ) -> bytes:
     """Read-modify-write: change only the named fields, keep every other byte."""
     if len(raw) < 8:
@@ -139,6 +153,13 @@ def apply_config(
         if len(out) <= DIM_OFFSET:
             raise ValueError("this firmware's config has no backlight dim byte")
         out[DIM_OFFSET] = dim
+    if clock_format is not None:
+        codes = {v: k for k, v in CLOCK_FORMATS.items()}
+        if clock_format not in codes:
+            raise ValueError(f"clock format must be one of {list(codes)}")
+        if len(out) <= CLOCK_FORMAT_OFFSET:
+            raise ValueError("this firmware's config has no clock format byte")
+        out[CLOCK_FORMAT_OFFSET] = codes[clock_format]
     if bedtime_hour is not None:
         if len(out) <= BEDTIME_OFFSET:
             raise ValueError("this firmware's config has no bedtime byte")

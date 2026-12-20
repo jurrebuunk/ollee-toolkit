@@ -1,4 +1,17 @@
-"""Step history: 0x27 pending count, 0x28 next record (cursor), 0x2D commit (deletes!)."""
+"""History queue: 0x27 pending count, 0x28 next record (cursor), 0x2D commit (deletes!).
+
+Despite the name it holds more than steps. Every record is 16 bytes, BE u32
+[type, start, end, value], written by 0x08011408 (firmware 00.01.11):
+
+  type 0  steps        step counter 0x0801bc28: start/end of the period, value = steps
+  type 1  temperature  Temperature face, hourly (0x08022068, needs settings bit 2):
+                       value = hundredths of a degree C (the face divides by 100)
+  type 2  heart_rate   Heart Rate face measurement (0x0801c420 -> 0x08011946): value = bpm
+  type 3  counter      Counter face, when cleared with settings bit 14 (0x08011914): value = count
+  type 6  stopwatch    Stopwatch, with settings bit 15 (0x0801dacc): value = elapsed (unit not known)
+
+Times count seconds of the watch's LOCAL clock, not UTC.
+"""
 
 from __future__ import annotations
 
@@ -24,15 +37,29 @@ def decode_activity_record(p: bytes) -> Decoded:
     # on every BLE connect.
     if w := too_short(p, 16, exact=True):
         return w
-    flags, start, end, steps = (be(p[i : i + 4]) for i in range(0, 16, 4))
-    return {
+    flags, start, end, value = (be(p[i : i + 4]) for i in range(0, 16, 4))
+    kind = KINDS.get(flags, f"type_{flags}")
+    out: Decoded = {
         "type_flags": flags,
+        "kind": kind,
         "start": _local(start),
-        "end": _local(end),
+        "end": _local(end) if end else None,
         "start_epoch": start,
         "end_epoch": end,
-        "steps": steps,
+        "value": value,
     }
+    if kind == "steps":
+        out["steps"] = value
+    elif kind == "temperature":
+        out["temperature_c"] = round(value / 100, 2)
+    elif kind == "heart_rate":
+        out["bpm"] = value
+    elif kind == "counter":
+        out["count"] = value
+    return out
+
+
+KINDS = {0: "steps", 1: "temperature", 2: "heart_rate", 3: "counter", 6: "stopwatch"}
 
 
 

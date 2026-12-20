@@ -12,8 +12,8 @@ functions next to the old ones). Unchanged commands need nothing.
 
 from __future__ import annotations
 
-from .codecs import (activity, alarm, clock, config, databank, face_settings, faces, nametag, screen, timer,
-                     version, weather, weekdays)
+from .codecs import (activity, alarm, clock, config, databank, face_settings, faces, nametag, radio, screen,
+                     timer, version, weather, weekdays)
 from .spec import Command
 
 FW_00_01_11 = "00.01.11"
@@ -40,7 +40,7 @@ COMMANDS: list[Command] = [
             confidence="watch", help="step records waiting on the watch"),
     Command(0x30, "face_settings", "read", since=FW_00_01_11, decode=face_settings.decode_face_settings,
             backup=True, confidence="watch",
-            help="Steps face value (+0x48) and Heart Rate face setting 5/10/20/30 (+0x27)",
+            help="daily step goal (+0x48) and Heart Rate face setting 5/10/20/30 (+0x27)",
             evidence="handler 0x08010070"),
     Command(0x32, "config", "read", since=FW_00_01_11, decode=config.decode_config, backup=True,
             confidence="watch", help="settings bitmask, auto-sleep, backlight", evidence="handler 0x08010204"),
@@ -50,8 +50,9 @@ COMMANDS: list[Command] = [
             help="enabled faces, favorite and order"),
     Command(0x3C, "databank", "read", since=FW_00_01_11, decode=databank.decode_databank, backup=True,
             confidence="watch", help="Databank face: 10 x 20 chars", evidence="handler 0x08010db4"),
-    Command(0x39, "unknown_39", "read", since=FW_00_01_11, backup=True, confidence="unknown",
-            help="unknown register 0x39 (BE u16 from RAM 0x20005482)", evidence="0x08025db8, written by 0x08024eb4"),
+    Command(0x39, "connection_interval", "read", since=FW_00_01_11, decode=radio.decode_connection_interval,
+            backup=True, confidence="derived", help="current BLE connection interval in ms (BE u16)",
+            evidence="0x08025db8 <- 0x08024eb4 (units x 1.25); requested by 0x08024e14"),
     # each read advances a cursor, so `get` / backup must not touch it (backup=False)
     Command(0x28, "activity_record", "read", since=FW_00_01_11, decode=activity.decode_activity_record,
             confidence="watch", help="next pending step record"),
@@ -102,4 +103,5 @@ SAFETY_REASON = {
 }
 
 # Older names still accepted by `ollee get NAME`, the API and old backups.
-ALIASES = {"temperature": "nametag", "unknown_30": "face_settings", "unknown_29": "show_screen"}
+ALIASES = {"temperature": "nametag", "unknown_30": "face_settings", "unknown_29": "show_screen",
+           "unknown_39": "connection_interval"}

@@ -26,7 +26,7 @@ def T(name: str) -> int:
     return resolve().command(name).target
 
 pytestmark = [pytest.mark.hardware, pytest.mark.asyncio(loop_scope="session")]
-STATIC = ["alarm", "timer", "nametag", "face_settings", "config", "databank", "weekdays", "faces", "unknown_39"]
+STATIC = ["alarm", "timer", "nametag", "face_settings", "config", "databank", "weekdays", "faces", "connection_interval"]
 
 
 @pytest_asyncio.fixture(scope="session", loop_scope="session")

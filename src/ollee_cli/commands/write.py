@@ -48,6 +48,7 @@ async def cmd_settings(args) -> int:
         bedtime = "off" if args.bedtime.lower() == "off" else int(args.bedtime.split(":")[0])
     changes["named"] = named or None
     changes["bedtime_hour"] = bedtime
+    changes["clock_format"] = args.clock_format
     bits = dict(config.parse_bit(b) for b in args.bit)
     if args.ble_always_on is not None:
         bits[config.BIT_BLE_ALWAYS_ON_PROBABLY] = _onoff(args.ble_always_on)
@@ -58,7 +59,7 @@ async def cmd_settings(args) -> int:
     if all(v is None for v in changes.values()):
         raise CliError("nothing to change: give --autosleep, --autosleep-seconds, --backlight, --dim, "
                        "--ble-always-on, --mute, --lift-to-light, --night-mode, --flash-on-alarm, "
-                       "--random-backlight, --motion-sensor, --bedtime or --bit", EXIT_USAGE)
+                       "--random-backlight, --motion-sensor, --goal-sound, --temperature-log, --clock-format, --bedtime or --bit", EXIT_USAGE)
     async with connect(args) as w:
         res = await w.settings.set(**changes, dry_run=dry(args))
     emit_write(args, {"config": res})
@@ -181,6 +182,10 @@ def register(sub, common) -> None:
     s.add_argument("--flash-on-alarm", metavar="on|off", help="flash the light while an alarm or timer rings")
     s.add_argument("--random-backlight", metavar="on|off", help="random backlight colour each time")
     s.add_argument("--motion-sensor", metavar="on|off", help="motion sensor (steps, gestures)")
+    s.add_argument("--goal-sound", metavar="on|off", help="play a sound when the daily step goal is reached")
+    s.add_argument("--temperature-log", metavar="on|off", help="log the temperature hourly into the history")
+    s.add_argument("--clock-format", choices=["12h", "24h", "watch"],
+                   help="12h / 24h, or 'watch' = switchable with the clock face's button")
     s.add_argument("--bedtime", metavar="HOUR|off", help="hour (0-23) to switch the motion sensor off until a button press")
     s.add_argument("--bit", action="append", default=[], metavar="N=on|off",
                    help="set a raw settings bit (unnamed bits need --yes-i-know)")
