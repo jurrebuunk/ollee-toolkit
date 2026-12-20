@@ -25,16 +25,20 @@ QUIRKS: list[Quirk] = [
         extra={"readback_wait_s": 3.0, "readback_poll_s": 0.25},
     ),
     Quirk(
-        "nametag_late_ack", "Name tag overlay blocks the link and acks late", since=FW_00_01_11,
+        "nametag_late_ack", "Name tag press: its ack waits for the next frame", since=FW_00_01_11,
         tracker="https://github.com/jurrebuunk/ollee-toolkit/issues/2",
         commands=("remote_button",), kind="workaround",
-        seen="While the name tag overlay is on screen (a few seconds) the watch answers nothing; it acks "
-             "0x38 (03 00 00) only when the overlay closes.",
-        workaround="The name tag button is sent without waiting; writes are never retried; replies still owed "
-                   "for an earlier request are swallowed for 60 s.",
-        better="Measure the overlay time and wait exactly that long, or close the overlay with another "
-               "button action, so the ack can be checked.",
-        extra={"late_ack_actions": ("nametag",), "late_reply_ttl_s": 60.0},
+        seen="After 0x38 [03 00 00] (hold ALARM: name tag overlay on the clock face) the watch keeps the "
+             "0x58 ack queued until it receives its next frame; other requests are answered normally "
+             "meanwhile (measured 2026-12-20: status reads 0.07-0.09 s during the overlay; the ack came "
+             "with the next request). Other presses ack at once. The firmware replies inside the 0x38 "
+             "handler (0x08010a54); the overlay's blocking scroll loop (0x0802438c, 7 x delay 0x08008c9e) "
+             "most likely delays the BLE send until the next radio event. Earlier notes said the watch "
+             "answers nothing while the overlay is up; that was a misreading.",
+        workaround="Session.write_with_kick sends the press, then after 0.5 s a version read (0x2A); the "
+                   "watch then sends both replies, so the press is verified like any other.",
+        better="Nothing more needed.",
+        extra={"late_ack_actions": ("nametag",), "late_reply_ttl_s": 60.0, "kick_after_s": 0.5},
     ),
     Quirk(
         "play_now_ignores_settings", "Alarm 'play now' only plays the tone", since=FW_00_01_11,

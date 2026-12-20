@@ -31,7 +31,7 @@ Confirmed: **lib** = tested against captured frames only · **watch** = tested o
 | Backlight colour | ✅ (read-back waits for the delayed save) | `ollee settings --backlight RRGGBB` | `0x33` | watch 01.05.0000.01.11 | 2 |
 | Custom weekday labels | ✅ | `ollee weekdays MO TU …` | `0x34` | watch 01.05.0000.01.11 | 2 |
 | Press any button remotely (down / up / hold) | ✅ (not in app) | `ollee press alarm\|mode\|light [click\|down\|up\|hold]` | `0x38` | watch 01.05.0000.01.11 | 7 |
-| Remote actions (light, clock, name tag, alarm, steps) | ✅ (name tag acks only when the overlay closes) | `ollee button ACTION` | `0x38` | watch 01.05.0000.01.11 | 2 |
+| Remote actions (light, clock, name tag, alarm, steps) | ✅ (the name tag's ack is released by a follow-up read) | `ollee button ACTION` | `0x38` | watch 01.05.0000.01.11 | 2 |
 | Several commands, one connection | ✅ (not in app) | `ollee batch` | – | watch 01.05.0000.01.11 | 2 |
 | Auto-backup before first write | ✅ (not in app) | every write command | – | watch 01.05.0000.01.11 | 2 |
 | Read watch clock + drift vs PC | ✅ (not in app) | `ollee get clock` | `0x24` | watch 01.05.0000.01.11 | 4 |

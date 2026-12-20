@@ -298,3 +298,7 @@ BLE connection interval in ms (`get connection_interval`), bits 18/25 unread. `0
 World Time +6:00 is the factory default (settings template 0x08039a08, `FACTORY_DEFAULTS` in
 samples/fw_00_01_11.py); sync only sets the home offset. Timer slots: `ollee timer` without --slots now
 rewrites the slots it last wrote (state dir timer-slots.json) instead of wiping them.
+Correction 2026-12-20 (issue #2): the watch does NOT go silent during the name tag overlay. Only the
+0x58 ack of "hold ALARM" (03 00 00) stays queued until the watch receives its next frame; other requests
+answer normally. `Session.write_with_kick` sends a version read 0.5 s later, which releases it.
+Measurement scripts: research/measure_nametag*.py.

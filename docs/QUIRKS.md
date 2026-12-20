@@ -15,7 +15,7 @@ Verified firmware: 00.01.11.
 | Quirk | Kind | Firmware | Issue |
 |---|---|---|---|
 | [Settings are saved about 0.5 s after the write](#config_stale_readback) | workaround | 00.01.11+ | https://github.com/jurrebuunk/ollee-toolkit/issues/1 |
-| [Name tag overlay blocks the link and acks late](#nametag_late_ack) | workaround | 00.01.11+ | https://github.com/jurrebuunk/ollee-toolkit/issues/2 |
+| [Name tag press: its ack waits for the next frame](#nametag_late_ack) | workaround | 00.01.11+ | https://github.com/jurrebuunk/ollee-toolkit/issues/2 |
 | [Alarm 'play now' only plays the tone](#play_now_ignores_settings) | workaround | 00.01.11+ | https://github.com/jurrebuunk/ollee-toolkit/issues/3 |
 | [Interval timer slots can't be read back](#timer_slots_write_only) | limitation | 00.01.11+ | https://github.com/jurrebuunk/ollee-toolkit/issues/4 |
 | [Watch advertises rarely, and not while the phone is connected](#slow_advertising) | limitation | 00.01.11+ | https://github.com/jurrebuunk/ollee-toolkit/issues/5 |
@@ -38,15 +38,15 @@ Verified firmware: 00.01.11.
 **Issue:** https://github.com/jurrebuunk/ollee-toolkit/issues/1
 
 <a id="nametag_late_ack"></a>
-## Name tag overlay blocks the link and acks late
+## Name tag press: its ack waits for the next frame
 
 `nametag_late_ack` · workaround · firmware 00.01.11+ · commands: `remote_button`
 
-**Seen:** While the name tag overlay is on screen (a few seconds) the watch answers nothing; it acks 0x38 (03 00 00) only when the overlay closes.
+**Seen:** After 0x38 [03 00 00] (hold ALARM: name tag overlay on the clock face) the watch keeps the 0x58 ack queued until it receives its next frame; other requests are answered normally meanwhile (measured 2026-12-20: status reads 0.07-0.09 s during the overlay; the ack came with the next request). Other presses ack at once. The firmware replies inside the 0x38 handler (0x08010a54); the overlay's blocking scroll loop (0x0802438c, 7 x delay 0x08008c9e) most likely delays the BLE send until the next radio event. Earlier notes said the watch answers nothing while the overlay is up; that was a misreading.
 
-**Workaround now:** The name tag button is sent without waiting; writes are never retried; replies still owed for an earlier request are swallowed for 60 s.
+**Workaround now:** Session.write_with_kick sends the press, then after 0.5 s a version read (0x2A); the watch then sends both replies, so the press is verified like any other.
 
-**Better fix to try:** Measure the overlay time and wait exactly that long, or close the overlay with another button action, so the ack can be checked.
+**Better fix to try:** Nothing more needed.
 
 **Issue:** https://github.com/jurrebuunk/ollee-toolkit/issues/2
 

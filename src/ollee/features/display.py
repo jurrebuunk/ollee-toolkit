@@ -76,15 +76,19 @@ class Button(Feature):
     ACTIONS = tuple(button.ACTIONS)
 
     async def press(self, action: str, *, dry_run: bool = False) -> dict[str, Any]:
-        """Remote action. Quirk ``nametag_late_ack``: the name tag overlay blocks the link and
-        acks only when it closes, so that one is sent without waiting."""
-        payload = button.encode_button(action)
+        """Named remote action (light, clock, nametag, alarm, steps)."""
+        return await self._send_press(button.encode_button(action), dry_run)
+
+    async def _send_press(self, payload: bytes, dry_run: bool) -> dict[str, Any]:
+        """Quirk ``nametag_late_ack``: holding ALARM on the clock face (name tag) keeps its ack
+        queued until the watch receives another frame, so a status read is sent after it."""
         q = self.firmware.quirks.get("nametag_late_ack")
-        if q and action in q.extra.get("late_ack_actions", ()) and not dry_run:
+        late = {button.encode_button(a) for a in (q.extra.get("late_ack_actions", ()) if q else ())}
+        if payload in late and not dry_run:
             cmd = self.firmware.command("remote_button")
-            await self.w.send_no_wait(cmd.target, payload)
-            return {"target": f"0x{cmd.target:02x}", "sent": payload.hex(" "),
-                    "ack": "comes when the overlay closes (not waited for)"}
+            ack = await self.w.write_with_kick(cmd.target, payload, kick_after=q.extra.get("kick_after_s", 0.5))
+            return {"target": f"0x{cmd.target:02x}", "sent": payload.hex(" "), "ack": ack.payload.hex(" "),
+                    "note": "ack released by a status read (quirk nametag_late_ack)"}
         return await self._send("remote_button", payload, dry_run=dry_run)
 
     async def event(self, which: str, kind: str = "down", *, dry_run: bool = False) -> dict[str, Any]:
@@ -94,15 +98,7 @@ class Button(Feature):
         if kind == "click":
             return {"down": await self.event(which, "down", dry_run=dry_run),
                     "up": await self.event(which, "up", dry_run=dry_run)}
-        payload = button.encode_press(which, kind)
-        q = self.firmware.quirks.get("nametag_late_ack")
-        late = {button.encode_button(a) for a in (q.extra.get("late_ack_actions", ()) if q else ())}
-        if payload in late and not dry_run:
-            cmd = self.firmware.command("remote_button")
-            await self.w.send_no_wait(cmd.target, payload)
-            return {"target": f"0x{cmd.target:02x}", "sent": payload.hex(" "),
-                    "ack": "comes when the overlay closes (not waited for)"}
-        return await self._send("remote_button", payload, dry_run=dry_run)
+        return await self._send_press(button.encode_press(which, kind), dry_run)
 
 
 class Screen(Feature):

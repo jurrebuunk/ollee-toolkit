@@ -207,6 +207,36 @@ class Session:
             self._expect_late(target + protocol.RESPONSE_OFFSET)
             await self.send_frame(protocol.build(target, payload))
 
+    async def write_with_kick(self, target: int, payload: bytes, *, kick_after: float = 0.5,
+                              kick_target: int = 0x2A) -> Frame:
+        """Write whose ack the watch keeps queued until it receives its next frame (quirk
+        ``nametag_late_ack``): after ``kick_after`` s send a harmless read (version), which
+        makes the watch send both replies. Returns the write's ack."""
+        self._guard(target, False)
+        self._guard_write()
+        await self._hooks(target, payload)
+        rt = target + protocol.RESPONSE_OFFSET
+        async with self._lock:
+            fut: asyncio.Future[Frame] = asyncio.get_running_loop().create_future()
+            self._waiters.setdefault(rt, []).append(fut)
+            try:
+                await self.send_frame(protocol.build(target, payload))
+                try:
+                    return await asyncio.wait_for(asyncio.shield(fut), kick_after)
+                except asyncio.TimeoutError:
+                    pass
+                self._expect_late(kick_target + protocol.RESPONSE_OFFSET)  # the kick's own reply
+                await self.send_frame(protocol.build(kick_target))
+                try:
+                    return await asyncio.wait_for(asyncio.shield(fut), self.timeout)
+                except asyncio.TimeoutError:
+                    self._expect_late(rt)
+                    raise WatchTimeout(f"watch did not ack 0x{target:02x} even after a kick read") from None
+            finally:
+                w = self._waiters.get(rt, [])
+                if fut in w:
+                    w.remove(fut)
+
     async def write(self, target: int, payload: bytes, *, allow_destructive: bool = False) -> Frame:
         """Send a write and wait for its ack. Runs the write hooks first."""
         self._guard(target, allow_destructive)
