@@ -16,8 +16,22 @@ class Steps(Feature):
 
     async def read(self, limit: int | None = None) -> dict[str, Any]:
         """Pending records, oldest first. Nothing is deleted: they come back next time.
-        Quirk ``step_record_per_connect``: every connection adds one record."""
-        return await self.w.activity(limit=limit)
+        Quirk ``step_record_per_connect``: every connection adds one record.
+        Quirk ``step_times_local``: record times count the watch's local clock; ``start_utc`` /
+        ``end_utc`` are added using the watch's current UTC offset (0x24), so records from before
+        a DST change are off by that change."""
+        data = await self.w.activity(limit=limit)
+        if self.firmware.has("clock") and data["records"]:
+            import datetime as dt
+            off = (await self.w.read("clock")).get("utc_offset_seconds")
+            if off is not None:
+                data["utc_offset_seconds"] = off
+                for r in data["records"]:
+                    for k in ("start", "end"):
+                        e = r.get(f"{k}_epoch")
+                        if e:
+                            r[f"{k}_utc"] = dt.datetime.fromtimestamp(e - off, dt.timezone.utc).isoformat()
+        return data
 
     async def save(self, path: Path, *, clear: bool = False) -> dict[str, Any]:
         """Append all pending records to CSV: steps to ``path``, every other kind to

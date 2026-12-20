@@ -172,3 +172,12 @@ def test_cli_steps_json(capsys):
     assert main(["steps", "--fake", "--json"]) == 0
     out = json.loads(capsys.readouterr().out)
     assert out["pending_records"] == 2 and out["committed"] is False
+
+
+async def test_history_records_get_utc_times():
+    from ollee import FakeLink, Watch
+    async with Watch(FakeLink()) as w:
+        data = await w.steps.read()
+    assert data["utc_offset_seconds"] == 3600
+    r = data["records"][0]
+    assert r["start_utc"].endswith("+00:00") and r["start_utc"].startswith("2025-12-06T04:46:40")

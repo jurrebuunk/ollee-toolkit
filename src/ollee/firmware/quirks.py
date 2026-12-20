@@ -80,8 +80,10 @@ QUIRKS: list[Quirk] = [
         tracker="https://github.com/jurrebuunk/ollee-toolkit/issues/7",
         commands=("activity_record",), kind="decoding",
         seen="Start/end in 0x28 records count seconds of the watch's local clock.",
-        workaround="Shown without a timezone and labelled watch-local.",
-        better="Convert to UTC with the offset from `get clock` (0x24) when saving.",
+        workaround="Shown without a timezone and labelled watch-local; `steps` also adds start_utc/end_utc "
+                   "using the watch's current UTC offset (0x24).",
+        better="Records from before a DST change would need the offset that applied then; the watch "
+               "doesn't store it.",
     ),
     Quirk(
         "faces_byte2_hidden", "Faces table byte 2 means 'hidden'", since=FW_00_01_11,

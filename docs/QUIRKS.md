@@ -109,9 +109,9 @@ Verified firmware: 00.01.11.
 
 **Seen:** Start/end in 0x28 records count seconds of the watch's local clock.
 
-**Workaround now:** Shown without a timezone and labelled watch-local.
+**Workaround now:** Shown without a timezone and labelled watch-local; `steps` also adds start_utc/end_utc using the watch's current UTC offset (0x24).
 
-**Better fix to try:** Convert to UTC with the offset from `get clock` (0x24) when saving.
+**Better fix to try:** Records from before a DST change would need the offset that applied then; the watch doesn't store it.
 
 **Issue:** https://github.com/jurrebuunk/ollee-toolkit/issues/7
 
