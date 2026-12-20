@@ -1,4 +1,4 @@
-# Handoff: ollee-toolkit (state as of 2026-12-18)
+# Handoff: ollee-toolkit (state as of 2026-12-20, 0.7)
 
 You can carry this project on from here without any earlier chat. `CLAUDE.md` holds the
 running notes behind it. This file is the version to work from.
@@ -59,12 +59,18 @@ So do things in one connection: `ollee batch`, `sync`, or the hardware test sess
 `settings --dim/--ble-always-on/--bit`, 0x20 blocked. Hardware: `pytest tests/hardware --hw`
 (+ `OLLEE_HW_WEATHER=1` to send and clear a test forecast).
 
-**Not done (end goal for full app replacement):**
-- Names for the remaining settings bits (DND, gestures, pedometer, …) and config bytes 13–14:
-  use the app-diff method below; firmware alone only shows which face reads them.
-- Multi-Alarm state 2 (`oS`), the Weather face's "d" view, the Steps value (+0x48 = 100).
-- Today's steps / live values: no read command exists (`0x39` meaning unknown).
-- HR / temperature history: the firmware has no command for it (won't do).
+**0.5–0.7 (2026-12-20):** restructure into per-firmware tables (README "Layout"); from more firmware RE:
+named settings (`--mute`, `--lift-to-light`, `--night-mode`, `--flash-on-alarm`, `--random-backlight`,
+`--motion-sensor`, `--goal-sound`, `--temperature-log`, `--clock-format`, `--bedtime`), Multi-Alarm "once",
+`ollee screen`, `ollee press` (any button event), daily step goal, history kinds (steps, temperature, heart
+rate, counter, stopwatch → `steps --save` writes steps.csv + history.csv), `get connection_interval`.
+Quirks #1, #2, #4 fixed or improved and closed. Published: github.com/jurrebuunk/ollee-toolkit (push to main).
+
+**Not done:**
+- Settings bits 3, 11, 17, 19, 21, 22, 27 and the stopwatch record's unit: being researched by a DeepSeek
+  session into `research/RE-ANSWERS-2.md` (check every claim in the firmware before implementing).
+- What the Weather face's "d" view shows (a second percentage; humidity is a guess).
+- Today's live step count: the firmware keeps it in RAM only, no command returns it.
 - Step 3, Forge: needs Forge firmware, which no app version has shipped yet.
 
 ## 4. How to find the missing features (black-box, no app code needed)
