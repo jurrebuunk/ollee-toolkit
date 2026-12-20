@@ -1,9 +1,7 @@
-"""Draw the README status overview (docs/status.svg) from the code and docs/status.toml.
+"""Build the README status overview from the code and docs/status.toml.
 
-    python tools/gen_status.py           # write docs/status.svg
-    python tools/gen_status.py --check   # exit 1 if it is out of date
-
-Normally run through tools/gen_docs.py. Sections:
+All text goes into README.md itself (between the status markers) so it renders at normal README size;
+docs/status/*.svg are only the tile grids and progress bars. Run through tools/gen_docs.py. Sections:
   - firmware commands      src/ollee/firmware/commands.py (Command.confidence)
   - settings bits          src/ollee/firmware/codecs/config.py (NAMED_BITS, BIT_NOTES)
   - history record types   src/ollee/firmware/codecs/activity.py (KINDS)
@@ -30,7 +28,7 @@ sys.path.insert(0, str(ROOT / "src"))  # this checkout, not an installed copy
 from ollee.firmware import commands, quirks, samples  # noqa: E402
 from ollee.firmware.codecs import activity, config  # noqa: E402
 
-OUT = ROOT / "docs" / "status.svg"
+OUT_DIR = ROOT / "docs" / "status"
 STATES = {  # fill, label
     "done": ("#2ea043", "implemented"),
     "known": ("#1f6feb", "understood, not exposed"),
@@ -152,10 +150,33 @@ def overall(sections) -> float:
     return 100 * total / weight if weight else 0.0
 
 
-def bar(x: int, y: int, w: int, pct: float, h: int = 8) -> str:
+def slug(title: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", title.lower().split("·")[0].split("(")[0]).strip("-")
+
+
+def grid_svg(items) -> str:
+    """Tiles only (no other text), so GitHub scaling only affects the tiles."""
+    rows = (len(items) + COLS - 1) // COLS
+    w = 2 * 4 + COLS * TILE_W + (COLS - 1) * GAP
+    h = 2 * 4 + rows * TILE_H + (rows - 1) * GAP
+    parts = []
+    for i, (name, state, tip) in enumerate(items):
+        col, row = i % COLS, i // COLS
+        tx, ty = 4 + col * (TILE_W + GAP), 4 + row * (TILE_H + GAP)
+        parts.append(f'<g><title>{escape(tip)}</title><rect x="{tx}" y="{ty}" width="{TILE_W}" height="{TILE_H}" '
+                     f'rx="3" fill="{ALL_STATES[state][0]}"/><text x="{tx + 5}" y="{ty + 14}" class="t">'
+                     f'{escape(fit(name, 14))}</text></g>')
+    style = ("<style>.t{font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:10px;"
+             "fill:#fff}</style>")
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" '
+            f'role="img">{style}<rect width="{w}" height="{h}" rx="5" fill="#0d1117"/>' + "".join(parts) + "</svg>\n")
+
+
+def bar_svg(pct: float, w: int = 200, h: int = 12) -> str:
     color = "#2ea043" if pct >= 90 else "#d29922" if pct >= 60 else "#da3633"
-    return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{h // 2}" fill="#30363d"/>'
-            f'<rect x="{x}" y="{y}" width="{max(h, w * pct / 100):.1f}" height="{h}" rx="{h // 2}" fill="{color}"/>')
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" '
+            f'role="img" aria-label="{pct:.0f}%"><rect width="{w}" height="{h}" rx="{h // 2}" fill="#30363d"/>'
+            f'<rect width="{max(h, w * pct / 100):.1f}" height="{h}" rx="{h // 2}" fill="{color}"/></svg>\n')
 
 
 def summary(items) -> str:
@@ -193,134 +214,64 @@ def fit(text: str, max_chars: int) -> str:
     return cut[: max_chars - 1] + "…"
 
 
-def wrap(text: str, width_px: int, px_per_char: float = 6.4) -> list[str]:
-    words, lines, cur = text.split(), [], ""
-    limit = int(width_px / px_per_char)
-    for w in words:
-        if len(cur) + len(w) + 1 > limit and cur:
-            lines.append(cur)
-            cur = w
-        else:
-            cur = f"{cur} {w}".strip()
-    return lines + ([cur] if cur else [])
+EMOJI = {"done": "🟩", "known": "🟦", "partial": "🟨", "open": "⬜", "none": "⬛",
+         "q_limitation": "🟥", "q_workaround": "🟥", "q_decoding": "🟧"}
 
 
-def badge(x: int, y: int, label: str, value: str, color: str) -> tuple[str, int]:
-    lw, vw = int(8.6 * len(label)) + 18, int(8.6 * len(value)) + 18
-    svg = (f'<rect x="{x}" y="{y}" width="{lw}" height="26" rx="4" fill="#3d444d"/>'
-           f'<rect x="{x + lw}" y="{y}" width="{vw}" height="26" fill="{color}"/>'
-           f'<rect x="{x + lw + vw - 8}" y="{y}" width="8" height="26" rx="4" fill="{color}"/>'
-           f'<text x="{x + 8}" y="{y + 18}" class="b">{escape(label)}</text>'
-           f'<text x="{x + lw + 8}" y="{y + 18}" class="b">{escape(value)}</text>')
-    return svg, lw + vw
-
-
-def render(sections: list[tuple[str, list]], badges: list[tuple[str, str, str]], gaps: list[str] = ()) -> str:
-    parts, y = [], PAD
-    inner = W - 2 * PAD
-    parts.append(f'<text x="{PAD}" y="{y + 22}" class="h1">Ollee Watch firmware {escape(samples.VERIFIED[-1])} · '
-                 f'reverse engineering status</text>')
-    y += 40
-    est = overall(sections)
-    parts.append(f'<text x="{PAD}" y="{y + 36}" class="big">{est:.0f}%</text>'
-                 f'<text x="{PAD + 110}" y="{y + 14}" class="s">estimated completion (see below for how it is scored)</text>'
-                 + bar(PAD + 110, y + 24, inner - 110, est, 14))
-    y += 58
-    if gaps:
-        parts.append(f'<text x="{PAD}" y="{y + 16}" class="h3">Biggest gaps</text>')
-        y += 26
-        for g in gaps:
-            parts.append(f'<text x="{PAD}" y="{y + 15}" class="s">• {escape(fit(g, int(inner / 8.2) - 3))}</text>')
-            y += 24
-        y += 8
-    x = PAD
-    for label, value, color in badges:
-        svg, w = badge(x, y, label, value, color)
-        if x + w > W - PAD:
-            x, y = PAD, y + 34
-            svg, w = badge(x, y, label, value, color)
-        parts.append(svg)
-        x += w + 10
-    y += 48
-    for title, items in sections:
-        quirk = items and items[0][1].startswith("q_")
-        sc = score(items)
-        parts.append(f'<text x="{PAD}" y="{y + 18}" class="h2">{escape(title)}</text>')
-        if sc is not None and not quirk:
-            parts.append(bar(W - PAD - 190, y + 8, 130, 100 * sc, 10)
-                         + f'<text x="{W - PAD}" y="{y + 18}" class="h2" text-anchor="end">{100 * sc:.0f}%</text>')
-        elif quirk:
-            parts.append(f'<text x="{W - PAD}" y="{y + 18}" class="h2 bad" text-anchor="end">{len(items)}</text>')
-        y += 28
-        parts.append(f'<text x="{PAD}" y="{y + 14}" class="s">{escape(summary(items))}</text>')
-        y += 26
-        for i, (name, state, tip) in enumerate(items):
-            col, row = i % COLS, i // COLS
-            tx, ty = PAD + col * (TILE_W + GAP), y + row * (TILE_H + GAP)
-            fill = ALL_STATES[state][0]
-            parts.append(f'<g><title>{escape(tip)}</title><rect x="{tx}" y="{ty}" width="{TILE_W}" '
-                         f'height="{TILE_H}" rx="3" fill="{fill}"/><text x="{tx + 5}" y="{ty + 14}" '
-                         f'class="t">{escape(fit(name, 14))}</text></g>')
-        y += ((len(items) + COLS - 1) // COLS) * (TILE_H + GAP) + 28
-    for legend in (STATES, QUIRK_STATES):
-        x = PAD
-        for state, (fill, label) in legend.items():
-            w = 30 + int(7.6 * len(label))
-            if x + w > W - PAD:
-                x, y = PAD, y + 26
-            parts.append(f'<rect x="{x}" y="{y}" width="16" height="16" rx="3" fill="{fill}"/>'
-                         f'<text x="{x + 24}" y="{y + 13}" class="l">{escape(label)}</text>')
-            x += w + 16
-        y += 26
-    y += PAD - 4
-    style = ("<style>text{font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif}"
-             ".h1{font-size:24px;font-weight:600;fill:#e6edf3}.h2{font-size:20px;font-weight:600;fill:#e6edf3}"
-             ".h3{font-size:16px;font-weight:600;fill:#e6edf3}.bad{fill:#f85149}"
-             ".s{font-size:16px;fill:#9198a1}.t{font-size:10px;fill:#fff}.b{font-size:14px;fill:#fff}"
-             ".l{font-size:15px;fill:#9198a1}.big{font-size:40px;font-weight:700;fill:#e6edf3}</style>")
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{y}" viewBox="0 0 {W} {y}" '
-            f'role="img" aria-label="Ollee firmware reverse engineering status">{style}'
-            f'<rect width="{W}" height="{y}" rx="6" fill="#0d1117"/>' + "".join(parts) + "</svg>\n")
-
-
-def build() -> str:
+def build() -> tuple[dict[Path, str], str]:
+    """Returns (svg files, README markdown block). Text lives in the markdown, so it renders at README
+    size; the images are only the tile grids and progress bars."""
     cmd, bits, hist, qk = command_items(), bit_items(), history_items(), quirk_items()
     manual = toml_sections()
     forge = [m for m in manual if m[0].startswith("Forge")]
     manual = [m for m in manual if not m[0].startswith("Forge")]
     feats = feature_items()
-    sections = [("Firmware commands", cmd), ("Settings bits", bits),
-                *manual, ("History record types", hist), ("Official app features", feats),
-                *forge, ("Firmware quirks · fewer is better", qk)]
-
-    def frac(items, states=("done",)):
-        counted = [i for i in items if i[1] != "none"]
-        return f"{sum(1 for i in counted if i[1] in states)}/{len(counted)}"
-
-    understood = ("done", "known")
-    badges = [
-        ("firmware", ", ".join(samples.VERIFIED), "#8957e5"),
-        ("commands", frac(cmd, understood), "#2ea043"),
-        ("settings bits", frac(bits, understood), "#2ea043" if frac(bits, understood).split("/")[0] ==
-         frac(bits, understood).split("/")[1] else "#d29922"),
-        ("faces", frac(manual[1][1], understood) if len(manual) > 1 else "-", "#2ea043"),
-        ("app features", frac(feats), "#d29922"),
-        ("quirks", str(len(qk)), "#da3633"),
-    ]
-    return render(sections, badges, toml_data().get("gaps", []))
-
-
-def main(argv: list[str]) -> int:
-    svg = build()
-    if "--check" in argv:
-        if not OUT.exists() or OUT.read_text() != svg:
-            print("out of date: docs/status.svg (run python tools/gen_docs.py)")
-            return 1
-        return 0
-    OUT.write_text(svg)
-    print("wrote docs/status.svg")
-    return 0
+    sections = [("Firmware commands", cmd), ("Settings bits", bits), *manual, ("History record types", hist),
+                ("Official app features", feats), *forge]
+    est = overall(sections)
+    files: dict[Path, str] = {OUT_DIR / "overall.svg": bar_svg(est, 860, 16)}
+    md = [f"### ≈ {est:.0f}% estimated completion", "", "![](docs/status/overall.svg)", ""]
+    gaps = toml_data().get("gaps", [])
+    if gaps:
+        md += ["**Biggest gaps:**", ""] + [f"- {g}" for g in gaps] + [""]
+    md += ["| Area | Progress | | Detail |", "|---|---|---:|---|"]
+    for title, items in sections:
+        sc = 100 * (score(items) or 0)
+        name = slug(title)
+        files[OUT_DIR / f"bar-{name}.svg"] = bar_svg(sc)
+        md.append(f"| [{title}](#{name}) | ![](docs/status/bar-{name}.svg) | {sc:.0f}% | {summary(items)} |")
+    md.append(f"| [Firmware quirks](#firmware-quirks) | fewer is better | **{len(qk)}** | {summary(qk)} |")
+    md.append("")
+    for title, items in sections + [("Firmware quirks", qk)]:
+        name = slug(title)
+        files[OUT_DIR / f"{name}.svg"] = grid_svg(items)
+        quirk = items[0][1].startswith("q_")
+        head = (f"{len(items)}, fewer is better" if quirk else f"{100 * (score(items) or 0):.0f}%")
+        md += [f'<a id="{name}"></a>', f"#### {title} · {head}", "", summary(items), "",
+               f"![{title}](docs/status/{name}.svg)", ""]
+    md += ["**Legend:** " + " · ".join(f"{EMOJI[k]} {v[1]}" for k, v in STATES.items()), "",
+           "**Quirks:** " + " · ".join(f"{EMOJI[k]} {v[1].removeprefix('quirk: ')}" for k, v in QUIRK_STATES.items()),
+           ""]
+    return files, "\n".join(md)
 
 
-if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+def apply_versions(md: str, files: dict[Path, str]) -> str:
+    """Add a content hash to every image link so GitHub never shows a cached old image."""
+    import hashlib
+    for path, content in files.items():
+        rel = path.relative_to(ROOT).as_posix()
+        ver = hashlib.sha1(content.encode()).hexdigest()[:8]
+        md = md.replace(f"({rel})", f"({rel}?v={ver})")
+    return md
+
+
+BEGIN, END = "<!-- status:begin (generated by tools/gen_status.py) -->", "<!-- status:end -->"
+
+
+def readme_with_status(readme: str) -> tuple[str, dict[Path, str]]:
+    files, md = build()
+    md = apply_versions(md, files)
+    if BEGIN not in readme:
+        raise SystemExit(f"README.md has no {BEGIN} marker")
+    a, b = readme.index(BEGIN) + len(BEGIN), readme.index(END)
+    return readme[:a] + "\n" + md + "\n" + readme[b:], files

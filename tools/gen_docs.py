@@ -85,20 +85,22 @@ def main(argv: list[str]) -> int:
     spec = importlib.util.spec_from_file_location("gen_status", ROOT / "tools" / "gen_status.py")
     gen_status = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(gen_status)
-    svg = gen_status.build()
-    # README links the image with a content hash, so GitHub and browsers never show a cached old one
-    import hashlib
-    import re as _re
     readme = ROOT / "README.md"
-    ver = hashlib.sha1(svg.encode()).hexdigest()[:8]
-    new_readme = _re.sub(r"\(docs/status\.svg(\?v=[0-9a-f]+)?\)", f"(docs/status.svg?v={ver})", readme.read_text())
-    targets = {proto: new_proto, ROOT / "docs" / "QUIRKS.md": quirks_doc(), gen_status.OUT: svg, readme: new_readme}
+    new_readme, status_files = gen_status.readme_with_status(readme.read_text())
+    targets = {proto: new_proto, ROOT / "docs" / "QUIRKS.md": quirks_doc(), readme: new_readme, **status_files}
+    for old in gen_status.OUT_DIR.glob("*.svg"):  # tiles of sections that no longer exist
+        if old not in targets:
+            if check:
+                print(f"stale: {old.relative_to(ROOT)}")
+                return 1
+            old.unlink()
     stale = [p for p, t in targets.items() if not p.exists() or p.read_text() != t]
     if check:
         for p in stale:
             print(f"out of date: {p.relative_to(ROOT)} (run python tools/gen_docs.py)")
         return 1 if stale else 0
     for p, t in targets.items():
+        p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(t)
     print("wrote " + ", ".join(str(p.relative_to(ROOT)) for p in targets))
     return 0
