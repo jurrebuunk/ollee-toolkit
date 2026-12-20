@@ -41,7 +41,7 @@ So do things in one connection: `ollee batch`, `sync`, or the hardware test sess
 |---|---|---|---|
 | Firmware / hardware version, battery | ✅ | – | `status` |
 | Clock + timezone + location | no read exists | ✅ | `sync` |
-| World Time offset | ✅ (+6:00, unexplained) | ✅ | `get weekdays` / `worldtime` |
+| World Time offset | ✅ (+6:00 = factory default) | ✅ | `get weekdays` / `worldtime` |
 | Weekday labels, notification badge | ✅ | ✅ | `weekdays`, `badge N` |
 | Alarm: on/off, time, days, snooze, tone, hourly chime + hours, play tone | ✅ | ✅ | `alarm …` |
 | Quick timer; 10 interval slots; start | ✅ quick only | ✅ | `timer …` |
@@ -65,7 +65,6 @@ So do things in one connection: `ollee batch`, `sync`, or the hardware test sess
 - Multi-Alarm state 2 (`oS`), the Weather face's "d" view, the Steps value (+0x48 = 100).
 - Today's steps / live values: no read command exists (`0x39` meaning unknown).
 - HR / temperature history: the firmware has no command for it (won't do).
-- Why World Time reads +6:00.
 - Step 3, Forge: needs Forge firmware, which no app version has shipped yet.
 
 ## 4. How to find the missing features (black-box, no app code needed)

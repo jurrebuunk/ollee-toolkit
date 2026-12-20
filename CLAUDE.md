@@ -295,3 +295,6 @@ steps.csv had 10 temperature rows stored as steps: moved to history.csv (backup 
 +0x48 = daily step goal (`facesettings --step-goal`), bit 5 = goal sound, +0x7c = clock format, 0x39 =
 BLE connection interval in ms (`get connection_interval`), bits 18/25 unread. `0x38` = button events `[ALARM, MODE, LIGHT]` (0 none, 1 down, 2 up, 3 held):
 `ollee press BUTTON [click|down|up|hold]`.
+World Time +6:00 is the factory default (settings template 0x08039a08, `FACTORY_DEFAULTS` in
+samples/fw_00_01_11.py); sync only sets the home offset. Timer slots: `ollee timer` without --slots now
+rewrites the slots it last wrote (state dir timer-slots.json) instead of wiping them.

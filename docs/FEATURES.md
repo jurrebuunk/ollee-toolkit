@@ -11,7 +11,7 @@ Confirmed: **lib** = tested against captured frames only · **watch** = tested o
 | Read alarm / hourly chime | ✅ days decoded (bit 1 = Mon) | `ollee get alarm` | `0x2B` | watch 01.05.0000.01.11 | 1 |
 | Read settings (auto-sleep) | ✅ | `ollee get config` | `0x32` | watch 01.05.0000.01.11 | 1 |
 | Read backlight colour | 🟡 from one write-up | `ollee get config` | `0x32` | watch 01.05.0000.01.11 | 1 |
-| Read world time offset | 🟡 decodes; value (+6:00) unexplained for a user in NL | `ollee get weekdays` | `0x35` | watch 01.05.0000.01.11 | 1 |
+| Read world time offset | ✅ (+6:00 = the factory default; sync doesn't touch it) | `ollee get weekdays` | `0x35` | watch 01.05.0000.01.11 | 1 |
 | Read enabled faces + favorite + order | ✅ (byte 2 = hidden) | `ollee get faces` | `0x37` | watch 01.05.0000.01.11 | 1 |
 | Read quick timer | ✅ (fw sends no interval slots) | `ollee get timer` | `0x2C` | watch 01.05.0000.01.11 | 1 |
 | Block bootloader target `0x21` / guard `0x2D` | ✅ (not in app) | library + `raw` | – | lib | 1 |

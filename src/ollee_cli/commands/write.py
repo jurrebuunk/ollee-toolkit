@@ -7,11 +7,13 @@ read back and compared afterwards.
 
 from __future__ import annotations
 
+import json
+
 from ollee.features import is_badge
 from ollee.firmware.codecs import alarm, button, config, timer, weekdays
 
 from ..common import EXIT_OK, EXIT_USAGE, CliError, add_write_options, connect, dry, emit_write, load_config, \
-    save_config
+    resolve_address, save_config, state_dir
 
 
 def _onoff(v: str) -> bool:
@@ -130,15 +132,46 @@ async def cmd_alarm(args) -> int:
 
 
 # -- timer -----------------------------------------------------------------------------
+def _slot_cache_key(args) -> str:
+    return "fake" if args.fake else resolve_address(args)
+
+
+def _load_slot_cache() -> dict:
+    try:
+        return json.loads((state_dir() / "timer-slots.json").read_text())
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
 async def cmd_timer(args) -> int:
-    slots = [timer.parse_duration(x) for x in args.slots.split(",")] if args.slots else []
+    """Quirk timer_slots_write_only: the watch can't report its interval slots, so the toolkit
+    remembers the last slots it wrote (state dir, per watch) and writes them again when
+    --slots is not given, instead of wiping them."""
+    cache = _load_slot_cache()
+    key = _slot_cache_key(args)
+    note = None
+    if args.slots and args.slots.lower() == "none":
+        slots = []
+    elif args.slots:
+        slots = [timer.parse_duration(x) for x in args.slots.split(",")]
+    elif key in cache:
+        slots = list(cache[key]["slots_s"])
+        note = f"kept the {len(slots)} interval slot(s) this toolkit last wrote ({cache[key]['written']})"
+    else:
+        slots = []
+        note = "interval slots were written empty (the watch can't report them; pass --slots to set some)"
     quick = timer.parse_duration(args.quick) if args.quick is not None else None
     timer.encode_timer(quick or 0, slots, args.start)  # bad input fails before connecting
     async with connect(args) as w:
         res = await w.timer.set(quick_s=quick, slots_s=slots, start=args.start, dry_run=dry(args))
+    if not args.dry_run:
+        import datetime as dt
+        cache[key] = {"slots_s": slots, "written": dt.datetime.now().astimezone().isoformat(timespec="seconds")}
+        state_dir().mkdir(parents=True, exist_ok=True)
+        (state_dir() / "timer-slots.json").write_text(json.dumps(cache, indent=2) + "\n")
     res_all = {"timer": res}
-    if not args.slots:
-        res_all["note"] = "interval slots were written empty (the watch can't report them; pass --slots to keep some)"
+    if note:
+        res_all["note"] = note
     emit_write(args, res_all)
     return EXIT_OK
 
@@ -237,7 +270,8 @@ def register(sub, common) -> None:
 
     s = sub.add_parser("timer", parents=[common], help="set the quick timer / interval slots, optionally start")
     s.add_argument("--quick", metavar="DURATION", help="e.g. 5:00 or 1:30:00 (default: keep)")
-    s.add_argument("--slots", metavar="LIST", help="up to 10 durations, e.g. 1:00,0:30,1:00")
+    s.add_argument("--slots", metavar="LIST",
+                   help="up to 10 durations, e.g. 1:00,0:30,1:00, or 'none' (default: the slots last written)")
     s.add_argument("--start", choices=list(timer.START_MODES), default="save")
     add_write_options(s)
     s.set_defaults(func=cmd_timer)

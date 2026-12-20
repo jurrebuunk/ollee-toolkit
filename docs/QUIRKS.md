@@ -70,9 +70,9 @@ Verified firmware: 00.01.11.
 
 **Seen:** 0x2C returns only [h, m, s, state]; the 10 interval slots that 0x26 writes have no read.
 
-**Workaround now:** `timer` warns that it rewrites all slots; restore and backup leave the timer out.
+**Workaround now:** The CLI remembers the slots it last wrote per watch (state dir, timer-slots.json) and writes them again when --slots is not given; restore and backup leave the timer out.
 
-**Better fix to try:** Look in the firmware for where the slots are stored and whether any command returns them; otherwise keep a local copy of the last slots written.
+**Better fix to try:** None in the firmware: all 29 commands are mapped and only 0x2C reads the timer (4 bytes). The local copy can't see slots changed on the watch itself or by the official app.
 
 **Issue:** https://github.com/jurrebuunk/ollee-toolkit/issues/4
 

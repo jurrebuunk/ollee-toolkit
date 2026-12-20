@@ -41,6 +41,21 @@ def activity_record(start: int, steps: int, flags: int = 0) -> bytes:
 
 h = bytes.fromhex
 
+# Factory settings: the 0x1F8-byte template at 0x08039a08 that 0x0800dc78 copies over the
+# settings (command 0x20 01). Values as the reads decode them.
+FACTORY_DEFAULTS = {
+    "world_time_offset_s": 21600,   # +6:00 - why a watch that was never set reads +6:00
+    "utc_offset_s": 3600,           # home offset +1:00 until the first sync
+    "settings_mask": 0x0206542D,    # bits 0, 2, 3, 5, 10, 12, 14, 17, 18, 25
+    "step_goal": 5000,
+    "backlight_rgb": "#00ff00",
+    "backlight_dim": 3,
+    "autosleep_seconds": 5,
+    "heart_rate_setting": 20,
+    "clock_format": "watch",
+    "bedtime_hour": 1,              # stored as 2 (hour + 1)
+}
+
 WATCH: dict[str, bytes] = {
     "version": h("4445414442454546" "30312e30352e30303030" "2e30312e3131" "4445414442454546" "00000afc"),
     "clock": h("1446256b100e0000"),

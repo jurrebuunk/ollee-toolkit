@@ -292,3 +292,13 @@ async def test_send_no_wait_swallows_the_late_ack():
         await asyncio.sleep(0.01)  # fake acks right away; that ack is swallowed
         ack = await w.write(T("remote_button"), b"\x00\x03\x00")
         assert ack.target == 0x58
+
+
+def test_cli_timer_keeps_last_written_slots(capsys):
+    code, out = run(capsys, "timer", "--slots", "1:00,0:30")
+    assert code == 0 and "note" not in out
+    code, out = run(capsys, "timer", "--quick", "2:00")
+    assert code == 0 and "kept the 2 interval slot(s)" in out["note"]
+    assert out["timer"]["sent"].replace(" ", "")[8:24] == "3c0000001e000000"  # 60 s, 30 s
+    code, out = run(capsys, "timer", "--slots", "none")
+    assert code == 0 and out["timer"]["sent"].replace(" ", "")[8:] == "00" * 40

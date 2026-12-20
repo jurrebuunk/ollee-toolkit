@@ -117,6 +117,16 @@ Config byte 13 (`+0x7c`) is the **clock format**, applied by `0x08016894`: 1 →
 2 → 24h (flag 0); 0 or ≥ 3 → the format stays and the clock face's button may switch it (`0x20002582`).
 Every face reads the flag through `0x080167b4`. Exposed as `settings --clock-format 12h|24h|watch`.
 
+## Factory defaults and the +6:00 World Time
+
+`0x0800dc78` (command `0x20 01`) copies a 0x1F8-byte template at `0x08039a08` over the settings. Its values:
+World Time `+0x40` = 21600 (+6:00), home offset `+0x6c` = 3600 (+1:00), mask `0x0206542d` (bits 0, 2, 3, 5,
+10, 12, 14, 17, 18, 25), step goal 5000, backlight `00ff00` dim 3, auto-sleep 5 s, Heart Rate 20, clock
+format 0, bedtime byte 2. **That explains World Time reading +6:00**: `0x23` (sync) only sets the home offset
+`+0x6c`; the World Time offset `+0x40` keeps its factory +6:00 until set with `0x34` or on the watch.
+The user's mask differs from the default only in bits 13 (BLE always on), 19 and 22.
+Kept in `firmware/samples/fw_00_01_11.py` as `FACTORY_DEFAULTS`.
+
 ## History queue (0x27 / 0x28 / 0x2D)
 
 Not just steps. `0x08011408` appends 16-byte records `[type, start, end, value]` (BE u32 in the 0x28 reply):
@@ -153,6 +163,6 @@ flashes too.
 ## Still open
 
 - The "d" weather view; settings bits marked "open" above; what the "PC" number screen (`0x29`) is for in
-  the official app; the stopwatch record's time unit; World Time reading +6:00.
+  the official app; the stopwatch record's time unit.
 - World Time reading +6:00 on a watch in NL.
 - Forge: this firmware has no Forge service; nothing to analyse until Ollee ships one.
