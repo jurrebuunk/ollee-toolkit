@@ -18,9 +18,13 @@ handlers; tested on 01.05.00). Other firmware: reads work, writes are refused un
 
 ![Reverse engineering status](docs/status.svg)
 
-Every tile is one firmware command, settings bit, settings field, watch face, history record type, quirk or
-official-app feature. Green = implemented in the toolkit, blue = understood and documented but not exposed,
-amber = partly understood, grey = open, dark = unused / nothing to do. Details: [docs/FINDINGS.md](docs/FINDINGS.md)
+The headline percentage is an estimate: each tile counts 100% when implemented (green), 70% when understood
+but not exposed (blue), 40% when partly understood (amber) and 0% when open (grey); unused tiles (dark) don't
+count. Areas are weighted (commands, app features and Forge 3, settings 2, faces and history 1). Forge is
+goal 2 of the project and waits on firmware Ollee hasn't shipped, which is most of the gap.
+
+Quirks are a cost, not progress: every red tile is firmware behaviour the toolkit has to work around, so
+fewer is better. They don't count towards the percentage. Details: [docs/FINDINGS.md](docs/FINDINGS.md)
 (firmware evidence), [docs/protocol.md](docs/protocol.md), [docs/QUIRKS.md](docs/QUIRKS.md),
 [docs/FEATURES.md](docs/FEATURES.md).
 

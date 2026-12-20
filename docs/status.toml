@@ -9,6 +9,14 @@
 #        open    = not understood yet
 #        none    = nothing to do (unused, or only reachable on the watch itself)
 
+# Shown under the completion bar: the biggest things between now and 100%.
+gaps = [
+  "Forge (goal 2) needs firmware Ollee hasn't shipped",
+  "settings bits 3, 21, 27 unnamed",
+  "weather 'd' view unconfirmed",
+  "only hardware 01.05.00 tested",
+]
+
 [[section]]
 title = "Settings fields (config struct, firmware 00.01.11)"
 items = [
@@ -60,4 +68,14 @@ items = [
   { name = "13 multi-alarm", state = "done" },
   { name = "14 weather", state = "partial" },
   { name = "15 databank", state = "done" },
+]
+
+[[section]]
+title = "Forge support (goal 2: needs Forge firmware, not shipped yet)"
+items = [
+  { name = "Forge BLE service", state = "open", note = "C6FB0001-...; absent on firmware 00.01.11" },
+  { name = "forge push / listen", state = "open" },
+  { name = "forge check / build", state = "open", note = "8158-byte limit, terser" },
+  { name = "install face A/B/C", state = "open" },
+  { name = "databank round-trip", state = "done", note = "databank write works today (0x3B)" },
 ]
