@@ -1,6 +1,6 @@
 """Regenerate docs from the firmware tables (single source of truth: the code).
 
-    python tools/gen_docs.py          # rewrite docs/QUIRKS.md, the table in docs/protocol.md, docs/status.svg
+    python tools/gen_docs.py          # rewrite docs/QUIRKS.md, the table in docs/protocol.md, the README status block + docs/status/*.svg
     python tools/gen_docs.py --check  # exit 1 if they are out of date (used by the tests)
 """
 

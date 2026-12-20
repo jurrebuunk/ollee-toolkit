@@ -230,7 +230,7 @@ def build() -> tuple[dict[Path, str], str]:
                 ("Official app features", feats), *forge]
     est = overall(sections)
     files: dict[Path, str] = {OUT_DIR / "overall.svg": bar_svg(est, 860, 16)}
-    md = [f"### ≈ {est:.0f}% estimated completion", "", "![](docs/status/overall.svg)", ""]
+    md = [f"## ≈ {est:.0f}% estimated completion", "", "![](docs/status/overall.svg)", ""]
     gaps = toml_data().get("gaps", [])
     if gaps:
         md += ["**Biggest gaps:**", ""] + [f"- {g}" for g in gaps] + [""]
