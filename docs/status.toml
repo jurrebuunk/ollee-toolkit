@@ -1,0 +1,63 @@
+# Hand-maintained parts of the README status overview (docs/status.svg).
+# Commands, settings bits, history record types and quirks are read from the code;
+# app parity is counted from docs/FEATURES.md. Edit this file, then run:
+#     python tools/gen_docs.py
+#
+# state: done    = implemented in the toolkit (API + CLI), tested where possible
+#        known   = understood and documented (docs/FINDINGS.md), not exposed
+#        partial = partly understood
+#        open    = not understood yet
+#        none    = nothing to do (unused, or only reachable on the watch itself)
+
+[[section]]
+title = "Settings fields (config struct, firmware 00.01.11)"
+items = [
+  { name = "+0x20 name tag", state = "done" },
+  { name = "+0x26 backlight dim", state = "done" },
+  { name = "+0x27 heart-rate set.", state = "done" },
+  { name = "+0x40 world time", state = "done" },
+  { name = "+0x44 settings mask", state = "done" },
+  { name = "+0x48 step goal", state = "done" },
+  { name = "+0x4c backlight colour", state = "done" },
+  { name = "+0x50 auto-sleep", state = "done" },
+  { name = "+0x6c home offset", state = "done" },
+  { name = "+0x70 latitude", state = "done" },
+  { name = "+0x74 longitude", state = "done" },
+  { name = "+0x7c clock format", state = "done" },
+  { name = "+0x84 weekday labels", state = "done" },
+  { name = "alarm block", state = "done" },
+  { name = "+0xac multi-alarm", state = "done" },
+  { name = "+0xc0 bedtime", state = "done" },
+  { name = "+0xc1 weather", state = "done" },
+  { name = "+0xe9 weather extra", state = "none" },
+  { name = "+0xea sun/moon offset", state = "known" },
+  { name = "faces table", state = "done" },
+  { name = "timer slots", state = "partial" },
+  { name = "databank record", state = "done" },
+]
+
+[[section]]
+title = "Watch faces (what the toolkit can set or read for each)"
+items = [
+  { name = "01 boot", state = "none" },
+  { name = "02 hello / PC", state = "done" },
+  { name = "03 battery (BV)", state = "known" },
+  { name = "04 clock", state = "done" },
+  { name = "05 alarm", state = "done" },
+  { name = "06 world time", state = "done" },
+  { name = "07 stopwatch", state = "done" },
+  { name = "08 set clock", state = "done" },
+  { name = "09 timer", state = "partial" },
+  { name = "0A steps", state = "done" },
+  { name = "0B temperature", state = "done" },
+  { name = "0C heart rate", state = "done" },
+  { name = "0D counter", state = "done" },
+  { name = "0E flashlight", state = "known" },
+  { name = "0F ping", state = "none" },
+  { name = "10 blackjack", state = "none" },
+  { name = "11 sun & moon", state = "done" },
+  { name = "12 poker", state = "none" },
+  { name = "13 multi-alarm", state = "done" },
+  { name = "14 weather", state = "partial" },
+  { name = "15 databank", state = "done" },
+]

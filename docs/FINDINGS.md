@@ -86,22 +86,24 @@ API/CLI (`settings --mute …`), the rest are notes only.
 | 0 | `0x0801c740`, `0x0801bbbc`, `0x0801bc28`, `0x0801cfb4` | **motion_sensor**: switches the motion sensor on (`0x08012b48`) or off (`0x08012b24`); steps and gestures need it |
 | 1 | `0x0801c9e4` | when *clear*, every face switch (event 0x30) starts a timer back to the clock face (`0x0801ce34`) |
 | 2 | `0x08021ed0` (Temperature), `0x0801c740`, `0x0801c8dc` | **temperature_log**: registers the hourly handler `0x08022068` that writes a temperature record (type 1) into the history queue; also passed to the motion-sensor setup |
-| 3, 21 | `0x0801c740` | options passed to the motion-sensor setup `0x08012b48` (gestures; exact meaning open) |
+| 3 | `0x0801c740` → `0x08012b48` | motion sensor: picks which built-in sensor program is loaded (register tables at `0x08039c20`/`0x08039cbc`/`0x08039d5c`); the sensor reports ID `0x47` at register `0x0F`. Exact feature open |
+| 21 | `0x0801c740` → `0x080125ec` | motion sensor: sets a flag (`0x400`) in the sensor config registers `0x6F`–`0x75`. Exact feature open |
 | 4 | `0x0800d114` → `0x0800d0e8` | **mute**: the sound player `0x0800c760` skips sounds 0–4 (button beeps); alarm sounds (5+) still play |
 | 5 | `0x0801c004` | **goal_sound**: event 0x2d (daily step goal reached, fired once by `0x0801bc28`) plays sound 2 |
 | 6 | `0x08016894`, `0x08016cfc` | auto-sleep; `0x08016cfc` *clears* it when an alarm rings (called with 0x23 from the alarm and Multi-Alarm ring code) |
 | 7–9 | `0x0801c9e4` | 3-bit light timing code: 1 = 1 s, 2 = 2 s, 3 = 3 s, 4 = 5 s, 5 = 10 s, 6 = 3 s + hold mode, 0 = off (2 s default); used by `0x0801c83c` |
 | 10 | `0x0801c5f8` | Heart Rate face uses its 5/10/20/30 setting (`+0x27`) and listens to event 0x1f |
-| 11 | `0x080152b0` | face switch (`0x08014f80`) calls `0x08024360` (display transition flag) |
+| 11 | `0x080152b0` | face-change animation: each face switch calls `0x08024360`, which arms the display's scrolling animation (`0x20004fbf`, read by `0x0802438c`) |
 | 12 | `0x0801c9e4` | event 0x12 → `0x0801cd4c`: from any other face, beep and go to the clock face |
 | 13 | `0x08025d58` | BLE always on: switches the advertising mode (`0x08025660` on / `0x08025724` off) |
 | 14 | `0x08017020` | **Counter face** (0x0D) clear handler: beep (`0x0800cc38`) and log the count as a history record type 3 (`0x08011914`). Not Multi-Alarm (earlier notes said so; wrong) |
 | 15 | `0x0801dacc` | Stopwatch: log the time as a history record type 6 |
 | 16 | `0x0801c9e4` | **lift_to_light**: event 0x1f (wrist gesture) → `0x0801cd6c` lights the backlight 1.5 s on the clock face |
-| 17, 27 | `0x08016894` | clock face options; open |
-| 18, 25 | – | no code reads them |
-| 22 | `0x08016894` | clock face: handler `0x08016c78` for the wrist-gesture event 0x1f |
-| 19 | `0x0801bbbc` | Steps face option; open |
+| 17 | `0x08016894` → `0x08016b94` | beep (sound 4) when the watch wakes its Bluetooth for a sync (`0x08025660(2)`) |
+| 27 | `0x08016894` | clock face: flag `0x2000495c` + button handler `0x08016df8`; open |
+| 18, 25, 28–31 | – | no code reads them |
+| 22 | `0x08016894` → `0x08016c78` | double wrist gesture: the first event 0x1f arms a timer, a second one in time calls `0x08014c60(1)` (likely the Favorite Glance) |
+| 19 | `0x0801bbbc` → `0x0801bc28` | step correction: each sensor step counts ×0.5188 (double at `0x0801be30`), the remainder carried; the firmware's "CALP/CALM effective steps" log strings belong to this |
 | 20 | `0x08015f54`, `0x080170b8`, `0x08017120`, `0x08022f88` | **flash_on_alarm**: while an alarm / Multi-Alarm slot / timer rings, `0x0801b584` flashes the light (cleared by `0x0801b5bc`) |
 | 23 | `0x08015f54` | alarm face: while the alarm rings, also runs the motion-sensor handler (`0x08015b70` → `0x0801c740`) |
 | 24 | `0x0801c9e4` | **night_mode**: `0x0801cba0` = "night mode and the sun is down" (`0x08021e2c`, the same day/night test the Weather face uses). Then button beeps are muted, and lift-to-light only works at night |
@@ -137,7 +139,7 @@ Not just steps. `0x08011408` appends 16-byte records `[type, start, end, value]`
 | 1 temperature | Temperature face, hourly `0x08022068` (bit 2) | hour start/end, value = hundredths of °C (the face prints value/100 with `%4ld#C`) |
 | 2 heart_rate | Heart Rate face `0x0801c420` → `0x08011946` | time, value = bpm (only 20 ≤ bpm ≤ max are logged) |
 | 3 counter | Counter face clear `0x08011914` (bit 14) | time, value = count |
-| 6 stopwatch | Stopwatch `0x0801dacc` (bit 15) | time, value = elapsed (unit open) |
+| 6 stopwatch | Stopwatch `0x0801dacc` (bit 15) | time, value = elapsed ms (the face divides it by 1000 and 3600) |
 
 The user's saved history had 10 hourly type-1 records (20.3–20.6 °C indoors, 32.9 °C on the wrist), which
 0.6 still stored as "steps". So temperature and heart-rate history *are* available over BLE.
@@ -162,7 +164,7 @@ flashes too.
 
 ## Still open
 
-- The "d" weather view; settings bits marked "open" above; what the "PC" number screen (`0x29`) is for in
-  the official app; the stopwatch record's time unit.
+- The "d" weather view; settings bits 3, 21, 27 (and the app's names for 19 and 22); what the "PC" number screen (`0x29`) is for in
+  the official app.
 - World Time reading +6:00 on a watch in NL.
 - Forge: this firmware has no Forge service; nothing to analyse until Ollee ships one.

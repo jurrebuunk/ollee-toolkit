@@ -1,6 +1,6 @@
 """Regenerate docs from the firmware tables (single source of truth: the code).
 
-    python tools/gen_docs.py          # rewrite docs/QUIRKS.md and the table in docs/protocol.md
+    python tools/gen_docs.py          # rewrite docs/QUIRKS.md, the table in docs/protocol.md, docs/status.svg
     python tools/gen_docs.py --check  # exit 1 if they are out of date (used by the tests)
 """
 
@@ -81,7 +81,11 @@ def main(argv: list[str]) -> int:
         raise SystemExit(f"{proto} has no {BEGIN} marker")
     a, b = text.index(BEGIN) + len(BEGIN), text.index(END)
     new_proto = text[:a] + "\n" + command_table() + "\n" + text[b:]
-    targets = {proto: new_proto, ROOT / "docs" / "QUIRKS.md": quirks_doc()}
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("gen_status", ROOT / "tools" / "gen_status.py")
+    gen_status = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gen_status)
+    targets = {proto: new_proto, ROOT / "docs" / "QUIRKS.md": quirks_doc(), gen_status.OUT: gen_status.build()}
     stale = [p for p, t in targets.items() if not p.exists() or p.read_text() != t]
     if check:
         for p in stale:

@@ -14,6 +14,21 @@ Supported firmware: **00.01.11** (hardware 01.04.00 / 01.05.00 / 02.02.00 have i
 handlers; tested on 01.05.00). Other firmware: reads work, writes are refused unless
 `--force-firmware`, because commands may have changed.
 
+## Status
+
+![Reverse engineering status](docs/status.svg)
+
+Every tile is one firmware command, settings bit, settings field, watch face, history record type, quirk or
+official-app feature. Green = implemented in the toolkit, blue = understood and documented but not exposed,
+amber = partly understood, grey = open, dark = unused / nothing to do. Details: [docs/FINDINGS.md](docs/FINDINGS.md)
+(firmware evidence), [docs/protocol.md](docs/protocol.md), [docs/QUIRKS.md](docs/QUIRKS.md),
+[docs/FEATURES.md](docs/FEATURES.md).
+
+**Updating it:** commands, settings bits, history types and quirks come from the code
+(`src/ollee/firmware/`), app parity from `docs/FEATURES.md`, settings fields and faces from
+[`docs/status.toml`](docs/status.toml). Change those, then run `python tools/gen_docs.py`
+(a test fails while the image is out of date).
+
 ## Install
 
 Needs Python 3.10+ and, for Bluetooth, BlueZ (any normal Linux desktop has it).

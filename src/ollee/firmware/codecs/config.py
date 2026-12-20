@@ -36,7 +36,8 @@ BIT_NOTES = {
     1: "when clear, leaving the clock face starts a timer back to it (event 0x30, 0x0801ce34)",
     2: "temperature log: hourly temperature record into the history queue (0x08021ed0 -> 0x08022068); "
        "also passed to the motion-sensor setup",
-    3: "motion-sensor option passed to the sensor setup (0x08012b48)",
+    3: "motion sensor: selects which built-in sensor program 0x08012b48 loads (tables at 0x08039c20.., "
+       "chip ID 0x47 at reg 0x0F); exact feature open",
     4: "mute: short sounds 0-4 (button beeps) are skipped; alarm sounds still play (0x0800c760)",
     5: "goal sound: play sound 2 when the daily step goal is reached (event 0x2d -> 0x0801c004)",
     6: "auto-sleep; cleared by the firmware when an alarm rings (0x08016cfc)",
@@ -44,22 +45,28 @@ BIT_NOTES = {
     8: "light timing, bit 1 of the bits 7-9 code",
     9: "light timing, bit 2 of the bits 7-9 code",
     10: "Heart Rate face uses its 5/10/20/30 setting (0x0801c5f8)",
-    11: "changes how the screen switches between faces (0x08014f80 -> 0x08024360)",
+    11: "face-change animation: arms the display's scrolling animation on every face switch (0x08024360)",
     12: "event 0x12 returns to the clock face from any other face (0x0801cd4c)",
     13: "BLE always on: switches the advertising mode (0x08025d58)",
     14: "Counter face: when the counter is cleared, beep and log the count to the history queue (0x08011914)",
     15: "Stopwatch: log the stopwatch time to the history queue (0x0801dacc)",
     16: "lift to light: the motion gesture lights the backlight 1.5 s on the clock face (0x0801cd6c)",
-    19: "Steps face option (0x0801bbbc)",
+    17: "beep (sound 4) when the watch wakes its Bluetooth for a sync (0x08016b94)",
+    19: "step correction: each sensor step counts x0.5188, remainder carried (0x0801bc28, double at 0x0801be30)",
     20: "flash the light while an alarm, timer or Multi-Alarm slot rings (0x0801b584)",
-    21: "motion-sensor option passed to the sensor setup (0x08012b48)",
+    21: "motion sensor: flag written into the sensor's config registers 0x6F-0x75 (0x080125ec); exact feature open",
     18: "no code reads it",
-    22: "clock face: registers a handler for the wrist gesture event 0x1f (0x08016c78)",
+    22: "double wrist gesture on the clock face: first flick arms a timer, second calls 0x08014c60(1) "
+        "(likely the Favorite Glance)",
     25: "no code reads it",
     23: "alarm face: runs the motion-sensor handler while ringing (0x08015b70)",
     24: "night mode: after sunset mute button beeps, and lift-to-light works only then (0x0801cba0)",
     26: "random backlight colour each time the light turns on (hardware RNG, 0x0800ef68)",
-    27: "clock face option (0x08016894)",
+    27: "clock face: sets flag 0x2000495c and a button handler 0x08016df8; open",
+    28: "no code reads it",
+    29: "no code reads it",
+    30: "no code reads it",
+    31: "no code reads it",
 }
 # bits whose effect the firmware code shows clearly enough to name in the API/CLI
 NAMED_BITS = {

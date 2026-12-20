@@ -8,7 +8,8 @@ Despite the name it holds more than steps. Every record is 16 bytes, BE u32
                        value = hundredths of a degree C (the face divides by 100)
   type 2  heart_rate   Heart Rate face measurement (0x0801c420 -> 0x08011946): value = bpm
   type 3  counter      Counter face, when cleared with settings bit 14 (0x08011914): value = count
-  type 6  stopwatch    Stopwatch, with settings bit 15 (0x0801dacc): value = elapsed (unit not known)
+  type 6  stopwatch    Stopwatch, with settings bit 15 (0x0801dacc): value = elapsed ms (the face divides
+                       the same field by 1000 and 3600, 0x0801d7f0)
 
 Times count seconds of the watch's LOCAL clock, not UTC.
 """
@@ -56,6 +57,8 @@ def decode_activity_record(p: bytes) -> Decoded:
         out["bpm"] = value
     elif kind == "counter":
         out["count"] = value
+    elif kind == "stopwatch":
+        out["elapsed_s"] = round(value / 1000, 3)
     return out
 
 

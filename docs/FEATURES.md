@@ -10,7 +10,7 @@ Confirmed: **lib** = tested against captured frames only · **watch** = tested o
 | Battery voltage + % estimate | ✅ | `ollee status` | `0x2A` | watch 01.05.0000.01.11 | 1 |
 | Read alarm / hourly chime | ✅ days decoded (bit 1 = Mon) | `ollee get alarm` | `0x2B` | watch 01.05.0000.01.11 | 1 |
 | Read settings (auto-sleep) | ✅ | `ollee get config` | `0x32` | watch 01.05.0000.01.11 | 1 |
-| Read backlight colour | 🟡 from one write-up | `ollee get config` | `0x32` | watch 01.05.0000.01.11 | 1 |
+| Read backlight colour | ✅ (firmware: config +0x4c) | `ollee get config` | `0x32` | watch 01.05.0000.01.11 | 1 |
 | Read world time offset | ✅ (+6:00 = the factory default; sync doesn't touch it) | `ollee get weekdays` | `0x35` | watch 01.05.0000.01.11 | 1 |
 | Read enabled faces + favorite + order | ✅ (byte 2 = hidden) | `ollee get faces` | `0x37` | watch 01.05.0000.01.11 | 1 |
 | Read quick timer | ✅ (fw sends no interval slots) | `ollee get timer` | `0x2C` | watch 01.05.0000.01.11 | 1 |
@@ -48,7 +48,7 @@ Confirmed: **lib** = tested against captured frames only · **watch** = tested o
 | "BLE always on" toggle | ✅ bit 13 (firmware switches the advertising mode) | `ollee settings --ble-always-on on\|off` | `0x33` bit 13 | firmware | 4 |
 | Mute, lift-to-light, night mode, flash on alarm, random backlight, motion sensor | ✅ named from the firmware (write path tested; effects not yet checked by eye) | `ollee settings --mute/--lift-to-light/--night-mode/--flash-on-alarm/--random-backlight/--motion-sensor on\|off` | `0x33` bits 4, 16, 24, 20, 26, 0 | firmware | 6 |
 | Bedtime (motion sensor off at an hour until a button press) | ✅ | `ollee settings --bedtime HOUR\|off` | `0x33` byte 14 | firmware | 6 |
-| Watch screen: "hello" greeting, show a number, back to clock | ✅ (not in the app's known features) | `ollee screen hello\|number N\|clock` | `0x29` | watch 01.05.0000.01.11 | 6 |
+| Watch screen: "hello" greeting, show a number, back to clock | ✅ (not in app) | `ollee screen hello\|number N\|clock` | `0x29` | watch 01.05.0000.01.11 | 6 |
 | Other settings (gesture options, light timing, clock-face options…) | 🟡 effects mapped in FINDINGS.md; raw bits writable | `ollee settings --bit N=on\|off --yes-i-know` | `0x33` bits, bytes 13–14 | lib | later |
 | Restore from backup (only what differs; not timer; incl. databank, Multi-Alarm, face settings) | ✅ | `ollee restore FILE [--only] [--dry-run]` | writes | watch 01.05.0000.01.11 | 2 |
 | Forge: send/receive data to faces | 🔜 | `ollee forge push/listen` | Forge GATT | – | 3 |
