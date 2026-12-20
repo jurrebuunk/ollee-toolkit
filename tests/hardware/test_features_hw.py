@@ -1,0 +1,85 @@
+"""0.4.0 features on the real watch. Every write is put back and checked; the session
+fixture also restores the full pre-test backup at the end.
+
+Weather has no read command, so it is only tested when asked:
+  OLLEE_HW_WEATHER=1  -> send a 1-day test forecast, then clear it again (face shows "no dat")
+"""
+
+from __future__ import annotations
+
+import os
+
+import pytest
+
+from ollee.firmware.codecs import alarm, config, databank, face_settings, weather
+from ollee.firmware import resolve
+
+
+def T(name: str) -> int:
+    return resolve().command(name).target
+
+pytestmark = [pytest.mark.hardware, pytest.mark.asyncio(loop_scope="session")]
+
+
+async def test_new_reads(watch):
+    c = await watch.read("clock")
+    print(f"\nclock: {c}")
+    assert "watch_time" in c and abs(c["drift_seconds"]) < 24 * 3600
+    a = await watch.read("alarm")
+    print(f"multi_alarm: {a.get('multi_alarm')}")
+    assert len(a["multi_alarm"]) == 5
+    f = await watch.read("face_settings")
+    print(f"face_settings: {f}")
+    assert "heart_rate_setting" in f
+    d = await watch.read("databank")
+    print(f"databank: {[e['text'] for e in d['entries']]}")
+    assert len(d["entries"]) == 10
+    cfg = await watch.read("config")
+    print(f"config: {cfg}")
+    assert "backlight_dim" in cfg
+
+
+async def test_multialarm_slot(watch):
+    orig = await watch.read_payload("alarm")
+    new = alarm.apply_slot(orig, 5, time="23:58", state="on", sound=2)
+    ch = await watch.write_verified(T("set_alarm"), new)
+    assert ch["after"]["multi_alarm"][4] == {"slot": 5, "time": "23:58", "state": "on", "sound": 2}
+    back = await watch.write_verified(T("set_alarm"), alarm.apply_alarm(orig))
+    assert back["after"]["raw"] == orig.hex(" ")
+
+
+async def test_databank_entry(watch):
+    orig = await watch.read_payload("databank")
+    new = databank.apply_databank(orig, 9, text="ollee-toolkit", icon=1)
+    ch = await watch.write_verified(T("set_databank"), new)
+    assert ch["after"]["entries"][9]["text"] == "ollee-toolkit"
+    await watch.write(T("set_databank"), orig[:databank.SIZE])
+    assert await watch.read_payload("databank") == orig[:databank.SIZE]
+
+
+async def test_face_settings(watch):
+    orig = await watch.read_payload("face_settings")
+    cur = face_settings.decode_face_settings(orig)["heart_rate_setting"]
+    other = 10 if cur != 10 else 30
+    ch = await watch.write_verified(T("set_face_settings"), face_settings.apply_face_settings(orig, heart_rate=other))
+    assert ch["after"]["heart_rate_setting"] == other
+    back = await watch.write_verified(T("set_face_settings"), orig)
+    assert back["after"]["raw"] == orig.hex(" ")
+
+
+async def test_backlight_preview_does_not_save(watch):
+    before = await watch.read_payload("config")
+    ack = await watch.write(T("set_backlight_live"), config.encode_backlight_live((0, 255, 0), 0))
+    assert ack.target == 0x42
+    assert await watch.read_payload("config") == before
+
+
+@pytest.mark.skipif(not os.environ.get("OLLEE_HW_WEATHER"), reason="set OLLEE_HW_WEATHER=1")
+async def test_weather_send_and_clear(watch):
+    import datetime as dt
+    today = dt.date.today().isoformat()
+    ack = await watch.write(T("set_weather"), weather.encode_weather(
+        [{"date": today, "high": 21, "low": -4, "condition": "snow", "uv": 3, "rain": 55, "humidity": 66, "feels": 19}]))
+    assert ack.target == 0x5A
+    ack = await watch.write(T("set_weather"), weather.clear_payload())
+    assert ack.target == 0x5A

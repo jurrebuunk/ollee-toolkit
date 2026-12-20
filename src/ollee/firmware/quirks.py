@@ -1,0 +1,88 @@
+"""Firmware behaviour that needs special handling, with the versions it applies to.
+
+The code checks these by id (``firmware.has_quirk("config_stale_readback")``),
+so a future firmware that fixes one only needs ``until=`` here. Full write-ups
+(what was seen, the workaround, what a better fix would be): docs/QUIRKS.md.
+"""
+
+from __future__ import annotations
+
+from .commands import FW_00_01_11
+from .spec import Quirk
+
+QUIRKS: list[Quirk] = [
+    Quirk(
+        "config_stale_readback", "Settings read back stale until reconnect", since=FW_00_01_11,
+        commands=("set_config", "config"), kind="workaround",
+        seen="After a 0x33 write, 0x32 keeps returning the old bytes until the next connection. The firmware "
+             "stages the bytes (0x08010368) and saves them later from an event (0x0801519e).",
+        workaround="Writes to set_config are not compared right away (verified=None); the hardware test "
+                   "reconnects and compares then.",
+        better="Find what triggers the deferred save so the read-back can be checked in the same connection "
+               "(e.g. a short wait, or a read that forces the event).",
+    ),
+    Quirk(
+        "nametag_late_ack", "Name tag overlay blocks the link and acks late", since=FW_00_01_11,
+        commands=("remote_button",), kind="workaround",
+        seen="While the name tag overlay is on screen (a few seconds) the watch answers nothing; it acks "
+             "0x38 (03 00 00) only when the overlay closes.",
+        workaround="The name tag button is sent without waiting; writes are never retried; replies still owed "
+                   "for an earlier request are swallowed for 60 s.",
+        better="Measure the overlay time and wait exactly that long, or close the overlay with another "
+               "button action, so the ack can be checked.",
+        extra={"late_ack_actions": ("nametag",), "late_reply_ttl_s": 60.0},
+    ),
+    Quirk(
+        "play_now_ignores_settings", "Alarm 'play now' only plays the tone", since=FW_00_01_11,
+        commands=("set_alarm",), kind="workaround",
+        seen="A 0x25 write with byte 8 (playNow) set plays tone byte 6 and saves nothing (0x0800fa98).",
+        workaround="`alarm --test` sends the settings first, then a separate play-now write.",
+        better="None needed unless a firmware saves and plays in one write.",
+    ),
+    Quirk(
+        "timer_slots_write_only", "Interval timer slots can't be read back", since=FW_00_01_11,
+        commands=("set_timers", "timer"), kind="limitation",
+        seen="0x2C returns only [h, m, s, state]; the 10 interval slots that 0x26 writes have no read.",
+        workaround="`timer` warns that it rewrites all slots; restore and backup leave the timer out.",
+        better="Look in the firmware for where the slots are stored and whether any command returns them; "
+               "otherwise keep a local copy of the last slots written.",
+    ),
+    Quirk(
+        "slow_advertising", "Watch advertises rarely, and not while the phone is connected", since=FW_00_01_11,
+        kind="limitation",
+        seen="About one advert every 8 s in 'BLE always on' mode, none while the iPhone app is connected. "
+             "A connect takes 16-23 s.",
+        workaround="Long connect timeout; everything in one connection (`batch`, `sync`, backup).",
+        better="Test whether a button press makes the watch advertise faster; skip the disconnect wait.",
+    ),
+    Quirk(
+        "step_record_per_connect", "Every connection closes a step record", since=FW_00_01_11,
+        commands=("activity", "activity_record"), kind="decoding",
+        seen="Each BLE connect ends the current step record, so the queue grows by one per connection.",
+        workaround="Documented; another reason to use one connection per run.",
+        better="None on the toolkit side.",
+    ),
+    Quirk(
+        "step_times_local", "Step record times are watch-local, not UTC", since=FW_00_01_11,
+        commands=("activity_record",), kind="decoding",
+        seen="Start/end in 0x28 records count seconds of the watch's local clock.",
+        workaround="Shown without a timezone and labelled watch-local.",
+        better="Convert to UTC with the offset from `get clock` (0x24) when saving.",
+    ),
+    Quirk(
+        "faces_byte2_hidden", "Faces table byte 2 means 'hidden'", since=FW_00_01_11,
+        commands=("faces", "set_faces"), kind="decoding",
+        seen="On this firmware byte 2 of a face record is HIDDEN (0 = shown); older community notes say "
+             "'enabled'.",
+        workaround="Decoded as hidden for this firmware.",
+        better="Check this first on every new firmware.",
+    ),
+    Quirk(
+        "databank_record_zeroed", "Databank write zeroes the rest of its flash record", since=FW_00_01_11,
+        commands=("set_databank",), kind="decoding",
+        seen="The databank lives in a 504-byte flash record; a write keeps the 220 databank bytes and zeroes "
+             "the rest (0x0801175c). Nothing else uses that space now.",
+        workaround="Always write all 220 bytes (read-modify-write).",
+        better="Re-check on new firmware in case the rest of the record gets a use.",
+    ),
+]

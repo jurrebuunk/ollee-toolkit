@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ollee"
+version = "0.5.0"
+description = "Talk to an Ollee Watch from Python: firmware command set, per-version support, and the `ollee` CLI"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+requires-python = ">=3.10"
+# the core (protocol, codecs, firmware tables, fake watch) needs nothing; Bluetooth is an extra
+dependencies = []
+
+[project.optional-dependencies]
+ble = ["bleak>=0.22"]
+re = ["capstone>=5"]  # tools/compare_firmware.py
+dev = ["pytest", "pytest-asyncio", "bleak>=0.22"]
+
+[project.scripts]
+ollee = "ollee_cli.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

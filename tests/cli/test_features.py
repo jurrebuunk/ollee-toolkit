@@ -1,0 +1,181 @@
+"""0.4.0: features found in the firmware (Multi-Alarm, databank, weather, clock read,
+face settings, config tail, live backlight, 0x20 guard)."""
+
+import asyncio
+import json
+
+import pytest
+
+from ollee import FakeLink, OlleeWatch, UnsafeTarget, ops
+from ollee.firmware.codecs import alarm, clock, config, databank, face_settings, weather
+from ollee.extras import open_meteo
+from ollee_cli.main import main
+
+REAL_ALARM = bytes.fromhex("0000010c00020005ffffffff" + "0c000000" * 5)  # user's watch
+REAL_CONFIG = bytes.fromhex("024e742d00000005ff0069ff000002")
+REAL_30 = bytes.fromhex("0000006414")
+
+
+@pytest.fixture(autouse=True)
+def isolated_dirs(tmp_path, monkeypatch):
+    for v in ("XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_DATA_HOME"):
+        monkeypatch.setenv(v, str(tmp_path / v.lower()))
+    monkeypatch.delenv("OLLEE_ADDRESS", raising=False)
+
+
+def run(capsys, *argv):
+    code = main([*argv, "--fake", "--json"])
+    out = capsys.readouterr().out
+    return code, (json.loads(out) if out.strip() else None)
+
+
+# -- safety --------------------------------------------------------------------------------
+def test_system_command_0x20_is_refused():
+    async def go():
+        async with OlleeWatch(FakeLink(), timeout=0.2) as w:
+            with pytest.raises(UnsafeTarget):
+                await w.request(0x20, b"\x01")
+            with pytest.raises(UnsafeTarget):
+                await w.send_no_wait(0x20, b"\x03")
+    asyncio.run(go())
+
+
+# -- Multi-Alarm ---------------------------------------------------------------------------
+def test_multialarm_decoded_from_real_alarm():
+    slots = alarm.decode_alarm(REAL_ALARM)["multi_alarm"]
+    assert len(slots) == 5 and slots[0] == {"slot": 1, "time": "12:00", "state": "off", "sound": 0}
+
+
+def test_alarm_write_keeps_multialarm_slots():
+    raw = REAL_ALARM[:12] + bytes([6, 30, 1, 3]) + REAL_ALARM[16:]
+    p = alarm.apply_alarm(raw, time="07:00")
+    assert p[13:17] == bytes([6, 30, 1, 3])  # was always reset to 0C 00 00 00 before 0.4
+
+
+def test_apply_slot():
+    p = alarm.apply_slot(REAL_ALARM, 3, time="7:05", state="on", sound=14)
+    assert p[13 + 8 : 13 + 12] == bytes([7, 5, 1, 14]) and p[:13] == alarm.apply_alarm(REAL_ALARM)[:13]
+    with pytest.raises(ValueError):
+        alarm.apply_slot(REAL_ALARM, 1, sound=15)
+    with pytest.raises(ValueError):
+        alarm.apply_slot(REAL_ALARM[:12], 1, state="on")  # no slots in the read-back: refuse
+
+
+# -- databank ------------------------------------------------------------------------------
+def test_databank_roundtrip():
+    raw = bytes(220)
+    p = databank.apply_databank(raw, 9, text="Hello world", icon=2)
+    assert len(p) == 220 and p[9 * 22] == 2 and p[9 * 22 + 1 : 9 * 22 + 12] == b"Hello world"
+    d = databank.decode_databank(p)["entries"]
+    assert d[9] == {"slot": 9, "icon": 2, "text": "Hello world", "empty": False} and d[0]["empty"]
+    erased = databank.decode_databank(bytes([0xFF]) * 220)["entries"][0]
+    assert erased["empty"] and erased["icon"] == 0
+    with pytest.raises(ValueError):
+        databank.check_text("x" * 21)
+    with pytest.raises(ValueError):
+        databank.check_text("café")
+
+
+# -- weather -------------------------------------------------------------------------------
+def test_weather_encoding():
+    p = weather.encode_weather([{"date": "2026-12-18", "high": 5, "low": -3, "condition": "rain",
+                                 "uv": 2, "rain": 80, "humidity": 91, "feels": 1}])
+    assert len(p) == 41 and p[:8] == bytes([18, 12, 5, 0xFD, 0x23, 80, 91, 1]) and p[8:] == bytes(33)
+    d = weather.decode_weather(p)["days"]
+    assert d == [{"day_month": "18-12", "high": 5, "low": -3, "condition": "rain", "uv": 2,
+                  "rain": 80, "humidity": 91, "feels": 1}]
+    assert weather.clear_payload() == bytes(41)
+    with pytest.raises(ValueError):
+        weather.encode_weather([{"date": "2026-12-18", "high": 300, "low": 0}])
+
+
+def test_open_meteo_mapping():
+    data = {"daily": {
+        "time": ["2026-12-18", "2026-12-19"], "temperature_2m_max": [4.6, 7.0], "temperature_2m_min": [-1.2, 2.0],
+        "apparent_temperature_max": [1.0, 5.0], "weather_code": [61, 3], "uv_index_max": [0.9, None],
+        "precipitation_probability_max": [70, None], "relative_humidity_2m_mean": [88, 80]}}
+    days = open_meteo.days_from_open_meteo(data)
+    assert days[0]["condition"] == "rain" and days[1]["condition"] == "cloudy"
+    assert weather.encode_weather(days)[:8] == bytes([18, 12, 5, 0xFF, 0x13, 70, 88, 1])
+    assert [open_meteo.wmo_to_condition(c) for c in (0, 2, 45, 73, 95, 81)] == \
+        ["clear", "partly_cloudy", "fog", "snow", "storm", "rain"]
+
+
+# -- clock read, face settings, config ------------------------------------------------------------
+def test_clock_read():
+    p = (1_765_000_000 + 3600).to_bytes(4, "little") + (3600).to_bytes(4, "little")
+    d = clock.decode_clock(p)
+    assert d["watch_time"].startswith("2025-12-06T") and d["watch_time"].endswith("+01:00")
+    assert d["utc_offset_seconds"] == 3600
+
+
+def test_face_settings():
+    assert face_settings.decode_face_settings(REAL_30) == {"steps_setting": 100, "heart_rate_setting": 20}
+    assert face_settings.apply_face_settings(REAL_30, heart_rate=5) == bytes.fromhex("0000006405")
+    with pytest.raises(ValueError):
+        face_settings.apply_face_settings(REAL_30, heart_rate=7)
+
+
+def test_config_tail_and_bits():
+    d = config.decode_config(REAL_CONFIG)
+    assert d["backlight_dim"] == 0 and d["byte_7c"] == 0 and d["byte_c0"] == 2 and 13 in d["bits_set"]
+    p = config.apply_config(REAL_CONFIG, dim=3, bits={13: False, 1: True})
+    assert p[12] == 3 and p[13:] == REAL_CONFIG[13:] and p[4:12] == REAL_CONFIG[4:12]
+    assert int.from_bytes(p[:4], "big") == (0x024E742D & ~(1 << 13)) | 2
+    assert config.parse_bit("13=off") == (13, False)
+    assert config.encode_backlight_live((0, 0x69, 0xFF), 2) == bytes([2, 0, 0x69, 0xFF, 2])
+
+
+# -- CLI against the fake watch ------------------------------------------------------------------
+def test_cli_get_new_registers(capsys):
+    code, out = run(capsys, "get", "clock", "face_settings", "databank", "alarm")
+    assert code == 0 and out["clock"]["utc_offset_seconds"] == 3600
+    assert out["databank"]["entries"][0]["text"] == "Hello" and len(out["alarm"]["multi_alarm"]) == 5
+    code, out = run(capsys, "get", "unknown_30")  # old name still works
+    assert code == 0 and "heart_rate_setting" in out
+
+
+def test_cli_multialarm(capsys):
+    code, out = run(capsys, "multialarm")
+    assert code == 0 and out["multi_alarm"][0]["time"] == "12:00"
+    code, out = run(capsys, "multialarm", "2", "on", "--time", "6:15", "--sound", "4")
+    assert code == 0 and out["multi_alarm"]["verified"]
+    assert out["multi_alarm"]["after"]["multi_alarm"][1] == {"slot": 2, "time": "06:15", "state": "on", "sound": 4}
+    assert run(capsys, "multialarm", "2")[0] == 2
+
+
+def test_cli_databank(capsys):
+    code, out = run(capsys, "databank", "3", "Buy milk", "--icon", "1")
+    assert code == 0 and out["databank"]["verified"]
+    e = out["databank"]["after"]["entries"]
+    assert e[3]["text"] == "Buy milk" and e[3]["icon"] == 1 and e[0]["text"] == "Hello"
+    assert run(capsys, "databank", "3", "x" * 21)[0] == 2
+
+
+def test_cli_weather_facesettings_backlight_settings(capsys):
+    code, out = run(capsys, "weather", "--day", "2026-12-18,high=5,low=-1,cond=snow,uv=1,rain=40")
+    assert code == 0 and out["weather"]["forecast"][0]["condition"] == "snow"
+    assert run(capsys, "weather", "--clear")[0] == 0
+    assert run(capsys, "weather")[0] == 2
+    code, out = run(capsys, "facesettings", "--heart-rate", "10")
+    assert code == 0 and out["face_settings"]["after"]["heart_rate_setting"] == 10
+    assert run(capsys, "facesettings", "--steps", "50")[0] == 2  # unknown meaning: needs --yes-i-know
+    code, out = run(capsys, "backlight", "ff0000", "--dim", "2")
+    assert code == 0 and out["backlight"]["sent"] == "02 ff 00 00 02" and out["backlight"]["saved"] is False
+    code, out = run(capsys, "settings", "--dim", "4", "--ble-always-on", "on")
+    assert code == 0 and out["config"]["after"]["backlight_dim"] == 4
+    assert run(capsys, "settings", "--bit", "3=on")[0] == 2
+
+
+def test_restore_includes_new_registers_and_old_key():
+    async def go():
+        link = FakeLink()
+        async with OlleeWatch(link, timeout=0.5) as w:
+            snap = await w.backup()
+            snap["registers"]["unknown_30"] = snap["registers"].pop("face_settings")
+            snap["registers"]["unknown_30"]["raw"] = "00 00 00 64 05"
+            snap["registers"]["databank"]["raw"] = bytes(220).hex(" ")
+            res = await ops.restore(w, snap)
+            assert set(res["changed"]) == {"face_settings", "databank"}
+            assert (await w.read("face_settings"))["heart_rate_setting"] == 5
+    asyncio.run(go())
