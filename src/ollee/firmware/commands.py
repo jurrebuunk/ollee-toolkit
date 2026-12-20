@@ -12,8 +12,8 @@ functions next to the old ones). Unchanged commands need nothing.
 
 from __future__ import annotations
 
-from .codecs import (activity, alarm, clock, config, databank, face_settings, faces, nametag, timer, version,
-                     weather, weekdays)
+from .codecs import (activity, alarm, clock, config, databank, face_settings, faces, nametag, screen, timer,
+                     version, weather, weekdays)
 from .spec import Command
 
 FW_00_01_11 = "00.01.11"
@@ -86,9 +86,9 @@ COMMANDS: list[Command] = [
             help="remote button / screen action"),
     Command(0x3A, "set_weather", "action", since=FW_00_01_11, decode=weather.decode_weather, confidence="watch",
             help="5-day forecast for the Weather face", evidence="handler 0x08010b20"),
-    Command(0x29, "unknown_29", "action", since=FW_00_01_11, confidence="unknown",
-            help="3 bytes [a, b, mode] into Steps-face code; not decoded, not exposed",
-            evidence="handler 0x08010560 -> 0x0801b7e4 / 0x0801b828 / 0x0801b838"),
+    Command(0x29, "show_screen", "action", since=FW_00_01_11, decode=screen.decode_screen, confidence="derived",
+            help="[a, b, mode]: 1 = clock face, 2 = 'hello' greeting with chime, else show number a<<8|b with 'PC'",
+            evidence="handler 0x08010560 -> 0x0801b828 / 0x0801b838 / 0x0801b7e4"),
     # -- delete -----------------------------------------------------------------------------
     Command(0x2D, "commit_activity", "delete", since=FW_00_01_11, safety="destructive", confidence="verified",
             help="deletes the step records already read", evidence="openOllee"),
@@ -102,4 +102,4 @@ SAFETY_REASON = {
 }
 
 # Older names still accepted by `ollee get NAME`, the API and old backups.
-ALIASES = {"temperature": "nametag", "unknown_30": "face_settings"}
+ALIASES = {"temperature": "nametag", "unknown_30": "face_settings", "unknown_29": "show_screen"}

@@ -34,7 +34,7 @@ async def watch():
         yield w
         res = await ops.restore(w, original)
         print(f"\nfinal restore changed: {res['changed'] or 'nothing'}")
-        await w.link.disconnect()  # config only reads back fresh after reconnecting
+        await w.link.disconnect()  # reconnect: proves the restored state survives a new connection
         await w.link.connect()
         still = await ops.restore(w, original, dry_run=True)
         assert still["changed"] == [], f"watch differs from the pre-test backup: {still['changed']}"

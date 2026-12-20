@@ -1,7 +1,8 @@
 # Firmware findings (00.01.11, hardware 01.05.00)
 
 Static analysis of `OW-FW-APP_HW_01.05.00_FW_00.01.11.bin` from the official Android APK
-(`assets/flutter_assets/assets/firmware/`). Started by an opencode agent on 2026-12-18 (it ran
+(`assets/flutter_assets/assets/firmware/`). Started by an opencode agent on 2026-12-18; a second DeepSeek session on 2026-12-20 found the `0x29`
+screen modes and that bit 14 belongs to the Counter face, and Claude Code checked and extended its leads (it ran
 out of quota before writing anything up); checked again and finished by Claude Code the same day,
 then implemented in 0.4.0 and tested on the user's watch.
 
@@ -40,7 +41,8 @@ all firmware 00.01.11): all 29 command handlers are identical apart from their a
 | `0x25` | `0x0800fa98` | 33 bytes. If byte 8 (playNow) ≠ 0: only plays tone byte 6. Else saves the alarm block and bytes 13–32 = 5 Multi-Alarm slots (+0xac..+0xbf) | `alarm`, `multialarm` |
 | `0x2B` | `0x0800fbbc` | read: alarm block (no playNow) + the 5 slots | `get alarm` |
 | `0x30` / `0x31` | `0x08010070` / `0x08010114` | BE u32 +0x48 + u8 +0x27 | `facesettings` |
-| `0x32` / `0x33` | `0x08010204` / `0x08010368` | 15 bytes: mask +0x44, auto-sleep +0x50, colour +0x4c, dim +0x26, +0x7c, +0xc0. 0x33 stages the bytes and commits them later (event 0x2a, `0x0801519e`), which is why 0x32 is stale until reconnect | `settings` |
+| `0x32` / `0x33` | `0x08010204` / `0x08010368` | 15 bytes: mask +0x44, auto-sleep +0x50, colour +0x4c, dim +0x26, +0x7c, +0xc0. 0x33 stages the bytes and saves them from a 500 ms timer (event 0x2a, `0x0801519e`); on the watch the read-back changes after 0.7 s | `settings` |
+| `0x29` | `0x08010560` | 3 bytes `[a, b, mode]`: 1 → clock face (`0x0801b828`); 2 → face 2 "hello" greeting: h, he, hel, hell, hello with tones 2093/2637/3136/3136/4186 Hz (C7 E7 G7 G7 C8, `0x0801b858`); else → face 2 shows `a<<8|b` as `  NN  ` + "PC" (`0x0801b7e4`). Any button on face 2 → clock. Nothing saved | `ollee screen` |
 | `0x39` | → `0x08025db8` | BE u16 at RAM `0x20005482`, written only in `0x08024eb4` (an internal radio/BLE handler) | unknown |
 | `0x3A` | `0x08010b20` | 41 bytes weather → +0xc1..+0xe8 (5 × 8) and +0xe9 (no reader) | `ollee weather` |
 | `0x3B` / `0x3C` | `0x08010cdc` / `0x08010db4` | databank, 220 bytes into a 504-byte flash record (the rest is zeroed on write) | `ollee databank` |
@@ -73,25 +75,49 @@ commands and they carry step records.
 
 ## Settings mask (+0x44), what the code shows
 
-| Bit | Evidence |
-|---|---|
-| 0 | step counter / Heart Rate face code |
-| 1 | step counter only accumulates when set (`0x0801bc28`) |
-| 6 | auto-sleep (community) |
-| 7–9 | combined into a 3-bit duration (1–10 s) in `0x0801c9e4` |
-| 10 | Heart Rate face uses its setting (`0x0801c5f8`) |
-| 13 | "BLE always on" (observed: the only bit that changed when the user enabled it) |
-| 14 | checked when a Multi-Alarm slot rings |
-| 20 | read when Multi-Alarm slots load |
-| 21 | `0x0801c740` |
+Every check goes through `0x0800dfa8(mask)`. A linear scan for `bl 0x0800dfa8` finds 36 call sites; each
+was traced to the flag it sets and the code that reads that flag. Names in **bold** are exposed in the
+API/CLI (`settings --mute …`), the rest are notes only.
+
+| Bit | Checked in | Effect |
+|---|---|---|
+| 0 | `0x0801c740`, `0x0801bbbc`, `0x0801bc28`, `0x0801cfb4` | **motion_sensor**: switches the motion sensor on (`0x08012b48`) or off (`0x08012b24`); steps and gestures need it |
+| 1 | `0x0801c9e4` | when *clear*, every face switch (event 0x30) starts a timer back to the clock face (`0x0801ce34`) |
+| 2, 3, 21 | `0x0801c740` (+ 2 in `0x08021ed0` Temperature, `0x0801c8bc`) | options passed to the motion-sensor setup `0x08012b48` (gestures; exact meaning open) |
+| 4 | `0x0800d114` → `0x0800d0e8` | **mute**: the sound player `0x0800c760` skips sounds 0–4 (button beeps); alarm sounds (5+) still play |
+| 5 | `0x0801c002` area | Steps/Heart Rate code; open |
+| 6 | `0x08016894`, `0x08016cfc` | auto-sleep; `0x08016cfc` *clears* it when an alarm rings (called with 0x23 from the alarm and Multi-Alarm ring code) |
+| 7–9 | `0x0801c9e4` | 3-bit light timing code: 1 = 1 s, 2 = 2 s, 3 = 3 s, 4 = 5 s, 5 = 10 s, 6 = 3 s + hold mode, 0 = off (2 s default); used by `0x0801c83c` |
+| 10 | `0x0801c5f8` | Heart Rate face uses its 5/10/20/30 setting (`+0x27`) and listens to event 0x1f |
+| 11 | `0x080152b0` | face switch (`0x08014f80`) calls `0x08024360` (display transition flag) |
+| 12 | `0x0801c9e4` | event 0x12 → `0x0801cd4c`: from any other face, beep and go to the clock face |
+| 13 | `0x08025d58` | BLE always on: switches the advertising mode (`0x08025660` on / `0x08025724` off) |
+| 14 | `0x08017020` | **Counter face** (0x0D) clear handler: extra feedback (`0x0800cc38`, `0x08011914`). Not Multi-Alarm (earlier notes said so; wrong) |
+| 15 | `0x0801dacc` | Stopwatch-face area; open |
+| 16 | `0x0801c9e4` | **lift_to_light**: event 0x1f (wrist gesture) → `0x0801cd6c` lights the backlight 1.5 s on the clock face |
+| 17, 22, 27 | `0x08016894` | clock face options; open |
+| 19 | `0x0801bbbc` | Steps face option; open |
+| 20 | `0x08015f54`, `0x080170b8`, `0x08017120`, `0x08022f88` | **flash_on_alarm**: while an alarm / Multi-Alarm slot / timer rings, `0x0801b584` flashes the light (cleared by `0x0801b5bc`) |
+| 23 | `0x08015f54` | alarm face: while the alarm rings, also runs the motion-sensor handler (`0x08015b70` → `0x0801c740`) |
+| 24 | `0x0801c9e4` | **night_mode**: `0x0801cba0` = "night mode and the sun is down" (`0x08021e2c`, the same day/night test the Weather face uses). Then button beeps are muted, and lift-to-light only works at night |
+| 26 | `0x0800f2e4` | **random_backlight**: each time the light turns on, the colour comes from the hardware RNG (`0x0800ef68`; 0 → red) |
 
 The user's watch: `0x024e742d` = bits 0, 2, 3, 5, 10, 12, 13, 14, 17, 18, 19, 22, 25.
-Naming the rest needs the black-box diff (HANDOFF §4): change one setting in the official app,
-compare `ollee backup` before/after.
+
+Config byte 14 (`+0xc0`) is a **bedtime** hour, stored as hour + 1 (0 = off). On the hourly event 0x16
+(`0x0801cf64`) at that hour, `0x0801cfb4` switches to the clock face and turns the motion sensor off until a
+button is pressed. The user's watch: 2 = 01:00. Exposed as `settings --bedtime HOUR|off`.
+
+## Multi-Alarm ringing
+
+The minute check `0x080177b4` rings slot *i* when `state != 0` and its hour and minute match the RTC; there is
+no day mask, so state 1 ("on") rings every day. For state 2 ("oS", **once**) it then sets the state to 0 and
+saves the slots (`0x0800e838`): the slot rings once. The sound is byte 3 (`0x08017904`); with bit 20 the light
+flashes too.
 
 ## Still open
 
-- Multi-Alarm state 2 ("oS"); the "d" weather view; steps value +0x48 (100); config bytes
-  +0x7c and +0xc0; settings bits without a name; `0x29`; `0x39`.
+- The "d" weather view; steps value +0x48 (100); config byte +0x7c; settings bits marked "open" above;
+  what the "PC" number screen (`0x29`) is for in the official app; `0x39`.
 - World Time reading +6:00 on a watch in NL.
 - Forge: this firmware has no Forge service; nothing to analyse until Ollee ships one.

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..firmware.codecs import button, config, face_settings, faces, nametag
+from ..firmware.codecs import button, config, face_settings, faces, nametag, screen
 from .base import Feature
 
 
@@ -15,11 +15,19 @@ class Settings(Feature):
 
     async def set(self, *, autosleep: bool | None = None, autosleep_seconds: int | None = None,
                   backlight: tuple[int, int, int] | None = None, dim: int | None = None,
-                  bits: dict[int, bool] | None = None, dry_run: bool = False) -> dict[str, Any]:
-        """Read-modify-write of the 15 settings bytes. Quirk ``config_stale_readback``:
-        the result reads back only after reconnecting (``verified`` is None)."""
+                  bits: dict[int, bool] | None = None, named: dict[str, bool] | None = None,
+                  bedtime_hour: int | str | None = None, dry_run: bool = False) -> dict[str, Any]:
+        """Read-modify-write of the 15 settings bytes. ``named`` takes the names in
+        ``config.NAMED_BITS`` (mute, lift_to_light, night_mode, ...); ``bedtime_hour`` 0-23 or 'off'.
+        Quirk ``config_stale_readback``: the firmware saves ~0.5 s later; the read-back waits for it."""
+        all_bits = dict(bits or {})
+        for name, on in (named or {}).items():
+            if name not in config.NAMED_BITS:
+                raise ValueError(f"unknown setting {name!r} (known: {', '.join(config.NAMED_BITS)})")
+            all_bits[config.NAMED_BITS[name]] = on
         payload = config.apply_config(await self._raw("config"), autosleep=autosleep,
-                                      autosleep_seconds=autosleep_seconds, backlight=backlight, dim=dim, bits=bits)
+                                      autosleep_seconds=autosleep_seconds, backlight=backlight, dim=dim,
+                                      bits=all_bits, bedtime_hour=bedtime_hour)
         return await self._send("set_config", payload, dry_run=dry_run)
 
 
@@ -76,3 +84,19 @@ class Button(Feature):
             return {"target": f"0x{cmd.target:02x}", "sent": payload.hex(" "),
                     "ack": "comes when the overlay closes (not waited for)"}
         return await self._send("remote_button", payload, dry_run=dry_run)
+
+
+class Screen(Feature):
+    """Command 0x29: put something on the watch screen. Nothing is saved."""
+
+    async def hello(self, *, dry_run: bool = False) -> dict[str, Any]:
+        """'hello' greeting with a short chime (ignores mute)."""
+        return await self._send("show_screen", screen.encode_screen("hello"), dry_run=dry_run)
+
+    async def number(self, n: int, *, dry_run: bool = False) -> dict[str, Any]:
+        """Show a 2-digit number with the label 'PC'; any button returns to the clock."""
+        return await self._send("show_screen", screen.encode_screen("number", n), dry_run=dry_run)
+
+    async def clock(self, *, dry_run: bool = False) -> dict[str, Any]:
+        """Go to the clock face."""
+        return await self._send("show_screen", screen.encode_screen("clock"), dry_run=dry_run)

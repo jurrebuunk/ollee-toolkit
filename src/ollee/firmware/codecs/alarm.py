@@ -37,8 +37,11 @@ def decode_alarm(p: bytes) -> Decoded:
 
 
 # Multi-Alarm slot state, as the face shows it after HH:MM: "of", "on", "oS".
-# 2 ("oS") is accepted by the firmware but its effect is not known yet.
-SLOT_STATES = ["off", "on", "os"]
+# The minute check (0x080177b4) rings a slot whose state is not 0 and whose hour and
+# minute match - there is no day mask, so "on" rings every day. State 2 ("oS", one
+# shot) is set back to 0 and saved (0x0800e838) right after it rings: it rings once.
+SLOT_STATES = ["off", "on", "once"]
+SLOT_STATE_ALIASES = {"os": "once", "oneshot": "once", "one-shot": "once"}
 SLOT_SOUNDS = 15  # 0 = default alarm sound, 1..14 = sound patterns 5..18 (0x08017904)
 EMPTY_SLOT = bytes([12, 0, 0, 0])
 
@@ -64,7 +67,7 @@ def encode_slots(slots: list[Decoded] | None) -> bytes:
     out = b""
     for s in slots:
         hh, mm = parse_time(s["time"])
-        st = s["state"]
+        st = SLOT_STATE_ALIASES.get(s["state"], s["state"])
         if st not in SLOT_STATES:
             raise ValueError(f"slot state must be one of {SLOT_STATES}, got {st!r}")
         snd = int(s["sound"])
@@ -160,7 +163,7 @@ def apply_slot(raw: bytes, slot: int, *, time: str | None = None, state: str | N
     if time is not None:
         s["time"] = "%02d:%02d" % parse_time(time)
     if state is not None:
-        s["state"] = state
+        s["state"] = SLOT_STATE_ALIASES.get(state, state)
     if sound is not None:
         s["sound"] = sound
     return encode_alarm(cur)

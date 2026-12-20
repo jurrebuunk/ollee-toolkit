@@ -3,9 +3,16 @@
 Firmware 00.01.11 (0x32 handler 0x08010204, 0x33 handler 0x08010368 + 0x0801519e):
 15 bytes = BE u32 settings mask (config +0x44), BE u32 auto-sleep seconds (+0x50),
 FF RR GG BB backlight colour (+0x4c), u8 backlight dim shift 0..8 (+0x26: each colour
-channel is shifted right by it, so 0 = full, 8 = off), u8 +0x7c, u8 +0xc0.
-+0x7c is only read by 0x08016894 and +0xc0 only by 0x0801c9e4 (Heart Rate face code);
-their meaning is not known yet.
+channel is shifted right by it, so 0 = full, 8 = off), u8 +0x7c, u8 bedtime (+0xc0).
+
++0x7c is only read by 0x08016894 (clock face); its meaning is not known yet.
++0xc0 is a bedtime hour, stored as hour + 1 (0 = off): on the hourly tick
+(0x0801cf64) the watch switches to the clock face and turns the motion sensor
+off until a button is pressed (0x0801cfb4).
+
+Settings bits: every check of the mask goes through 0x0800dfa8(mask); all 36 call
+sites were mapped to the code that uses them (docs/FINDINGS.md, "Settings mask").
+``NAMED_BITS`` only holds bits whose effect the code shows clearly.
 """
 
 from __future__ import annotations
@@ -23,14 +30,41 @@ MAX_DIM = 8
 # What the firmware does with each settings bit, as far as the code shows. Names are
 # only given where the consumer is clear; the rest needs the official-app diff method.
 BIT_NOTES = {
-    0: "used by the step counter and Heart Rate face code",
-    1: "step counter accumulates only when set (0x0801bc28)",
-    6: "auto-sleep",
+    0: "motion sensor on: step counting and gestures (0x0801c740 switches the sensor on/off)",
+    1: "when clear, leaving the clock face starts a timer back to it (event 0x30, 0x0801ce34)",
+    2: "motion-sensor option passed to the sensor setup (0x08012b48); also used by the Temperature face",
+    3: "motion-sensor option passed to the sensor setup (0x08012b48)",
+    4: "mute: short sounds 0-4 (button beeps) are skipped; alarm sounds still play (0x0800c760)",
+    6: "auto-sleep; cleared by the firmware when an alarm rings (0x08016cfc)",
+    7: "light timing, bit 0 of a 3-bit code (bits 7-9): 1 = 1 s, 2 = 2 s, 3 = 3 s, 4 = 5 s, 5 = 10 s (0x0801c9e4)",
+    8: "light timing, bit 1 of the bits 7-9 code",
+    9: "light timing, bit 2 of the bits 7-9 code",
     10: "Heart Rate face uses its 5/10/20/30 setting (0x0801c5f8)",
-    13: "BLE always on (probably: flipped when the user enabled it in the app)",
-    14: "checked when a Multi-Alarm slot rings (0x08017020)",
-    20: "read when Multi-Alarm slots load (0x080170b8)",
+    11: "changes how the screen switches between faces (0x08014f80 -> 0x08024360)",
+    12: "event 0x12 returns to the clock face from any other face (0x0801cd4c)",
+    13: "BLE always on: switches the advertising mode (0x08025d58)",
+    14: "Counter face: extra feedback when the counter is cleared (0x08017020)",
+    16: "lift to light: the motion gesture lights the backlight 1.5 s on the clock face (0x0801cd6c)",
+    19: "Steps face option (0x0801bbbc)",
+    20: "flash the light while an alarm, timer or Multi-Alarm slot rings (0x0801b584)",
+    21: "motion-sensor option passed to the sensor setup (0x08012b48)",
+    22: "clock face option (0x08016894)",
+    23: "alarm face: runs the motion-sensor handler while ringing (0x08015b70)",
+    24: "night mode: after sunset mute button beeps, and lift-to-light works only then (0x0801cba0)",
+    26: "random backlight colour each time the light turns on (hardware RNG, 0x0800ef68)",
+    27: "clock face option (0x08016894)",
 }
+# bits whose effect the firmware code shows clearly enough to name in the API/CLI
+NAMED_BITS = {
+    "motion_sensor": 0,
+    "mute": 4,
+    "lift_to_light": 16,
+    "flash_on_alarm": 20,
+    "night_mode": 24,
+    "random_backlight": 26,
+}
+BEDTIME_OFFSET = 14
+LIGHT_SECONDS = {0: None, 1: 1, 2: 2, 3: 3, 4: 5, 5: 10, 6: 3}
 
 
 def decode_config(p: bytes) -> Decoded:
@@ -47,9 +81,15 @@ def decode_config(p: bytes) -> Decoded:
         out["backlight_rgb"] = f"#{p[b + 1]:02x}{p[b + 2]:02x}{p[b + 3]:02x}"
     out["ble_always_on_probably"] = bool(mask >> BIT_BLE_ALWAYS_ON_PROBABLY & 1)
     out["bits_set"] = [i for i in range(32) if mask >> i & 1]
+    out.update({name: bool(mask >> bit & 1) for name, bit in NAMED_BITS.items()})
+    code = mask >> 7 & 7
+    out["light_code"] = code
+    out["light_seconds"] = LIGHT_SECONDS.get(code)
     for i, key in ((DIM_OFFSET, "backlight_dim"), (13, "byte_7c"), (14, "byte_c0")):
         if len(p) > i:
             out[key] = p[i]
+    if len(p) > BEDTIME_OFFSET:
+        out["bedtime_hour"] = p[BEDTIME_OFFSET] - 1 if 1 <= p[BEDTIME_OFFSET] <= 24 else None
     if len(p) > 15:
         out["extra"] = p[15:].hex(" ")
     return out
@@ -74,6 +114,7 @@ def apply_config(
     backlight: tuple[int, int, int] | None = None,
     dim: int | None = None,
     bits: dict[int, bool] | None = None,
+    bedtime_hour: int | str | None = None,
 ) -> bytes:
     """Read-modify-write: change only the named fields, keep every other byte."""
     if len(raw) < 8:
@@ -98,6 +139,15 @@ def apply_config(
         if len(out) <= DIM_OFFSET:
             raise ValueError("this firmware's config has no backlight dim byte")
         out[DIM_OFFSET] = dim
+    if bedtime_hour is not None:
+        if len(out) <= BEDTIME_OFFSET:
+            raise ValueError("this firmware's config has no bedtime byte")
+        if bedtime_hour == "off":
+            out[BEDTIME_OFFSET] = 0
+        elif isinstance(bedtime_hour, int) and 0 <= bedtime_hour <= 23:
+            out[BEDTIME_OFFSET] = bedtime_hour + 1
+        else:
+            raise ValueError("bedtime must be an hour 0-23 or 'off'")
     for bit, on in (bits or {}).items():
         if not 0 <= bit < 32:
             raise ValueError("settings bit must be 0-31")
@@ -128,10 +178,8 @@ def encode_backlight_live(rgb: tuple[int, int, int], dim: int = 0, mode: int = L
     return bytes([mode, *rgb, dim])
 
 
-# Seen on the user's watch (fw 00.01.11): a 0x33 write is acked and applied, but
-# 0x32 keeps returning the old bytes until the next connection. So the read-back
-# can only be checked after reconnecting.
-READBACK_AFTER_RECONNECT = True
+# The firmware saves a 0x33 write about 0.5 s later (quirk config_stale_readback);
+# Session.write_verified polls the read-back until it shows up.
 
 
 def expected_readback(payload: bytes) -> bytes:

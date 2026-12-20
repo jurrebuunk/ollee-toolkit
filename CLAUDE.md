@@ -272,3 +272,15 @@ only, writes need `allow_unknown_firmware` / `--force-firmware`, exit code 5), `
 Decision: no dataclass models; the codecs' dicts are the data shape (they are the --json contract),
 a second typed copy would have to be kept in sync. compare_firmware: all 29 handlers identical on
 hardware 01.04.00 / 01.05.00 / 02.02.00.
+
+## 0.6.0, 2026-12-20: more firmware RE (branch `firmware-settings-re`, PR)
+
+A second DeepSeek session (opencode) worked on 8 open questions and stopped without writing its report;
+its notes and Ghidra output are in `research/deepseek-2026-12-20/` (local only). Claude Code checked its
+leads in the firmware and finished them: all 36 settings-bit checks mapped (docs/FINDINGS.md); named
+bits mute(4), lift_to_light(16), flash_on_alarm(20), night_mode(24), random_backlight(26),
+motion_sensor(0); bedtime hour (+0xc0); Multi-Alarm state 2 = once; `0x29` = `ollee screen`
+(hello / number / clock). Correction: bit 14 is the Counter face, not Multi-Alarm. Quirk #1: the
+watch saves 0x33 from a 500 ms timer; read-back after 0.7 s works, so settings writes are now
+verified in the same connection (poll up to 3 s). Still open: +0x48, weather "d", +0x7c, 0x39,
+World Time +6:00.

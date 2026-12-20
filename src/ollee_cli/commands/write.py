@@ -42,6 +42,12 @@ async def cmd_settings(args) -> int:
         "dim": args.dim,
         "bits": None,
     }
+    named = {n: _onoff(getattr(args, n)) for n in config.NAMED_BITS if getattr(args, n) is not None}
+    bedtime = None
+    if args.bedtime is not None:
+        bedtime = "off" if args.bedtime.lower() == "off" else int(args.bedtime.split(":")[0])
+    changes["named"] = named or None
+    changes["bedtime_hour"] = bedtime
     bits = dict(config.parse_bit(b) for b in args.bit)
     if args.ble_always_on is not None:
         bits[config.BIT_BLE_ALWAYS_ON_PROBABLY] = _onoff(args.ble_always_on)
@@ -51,7 +57,8 @@ async def cmd_settings(args) -> int:
     changes["bits"] = bits or None
     if all(v is None for v in changes.values()):
         raise CliError("nothing to change: give --autosleep, --autosleep-seconds, --backlight, --dim, "
-                       "--ble-always-on or --bit", EXIT_USAGE)
+                       "--ble-always-on, --mute, --lift-to-light, --night-mode, --flash-on-alarm, "
+                       "--random-backlight, --motion-sensor, --bedtime or --bit", EXIT_USAGE)
     async with connect(args) as w:
         res = await w.settings.set(**changes, dry_run=dry(args))
     emit_write(args, {"config": res})
@@ -167,7 +174,14 @@ def register(sub, common) -> None:
     s.add_argument("--backlight", metavar="RRGGBB", help="backlight colour, e.g. 0069ff")
     s.add_argument("--dim", type=int, choices=range(config.MAX_DIM + 1), metavar="0-8",
                    help="backlight dimming: 0 = full brightness, 8 = off")
-    s.add_argument("--ble-always-on", metavar="on|off", help="settings bit 13 (probable meaning)")
+    s.add_argument("--ble-always-on", metavar="on|off", help="settings bit 13")
+    s.add_argument("--mute", metavar="on|off", help="silence button beeps (alarms still sound)")
+    s.add_argument("--lift-to-light", metavar="on|off", help="light up on the wrist gesture (clock face)")
+    s.add_argument("--night-mode", metavar="on|off", help="after sunset: mute beeps; lift-to-light only at night")
+    s.add_argument("--flash-on-alarm", metavar="on|off", help="flash the light while an alarm or timer rings")
+    s.add_argument("--random-backlight", metavar="on|off", help="random backlight colour each time")
+    s.add_argument("--motion-sensor", metavar="on|off", help="motion sensor (steps, gestures)")
+    s.add_argument("--bedtime", metavar="HOUR|off", help="hour (0-23) to switch the motion sensor off until a button press")
     s.add_argument("--bit", action="append", default=[], metavar="N=on|off",
                    help="set a raw settings bit (unnamed bits need --yes-i-know)")
     s.add_argument("--yes-i-know", action="store_true")

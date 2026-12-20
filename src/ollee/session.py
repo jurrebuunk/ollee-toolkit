@@ -228,12 +228,17 @@ class Session:
         before = await self.read(read.name)
         await self.write(cmd.target, payload)
         base = {"register": read.name, "target": f"0x{cmd.target:02x}", "sent": payload.hex(" "), "before": before}
-        if cmd.name == "set_config" and self.firmware.has_quirk("config_stale_readback"):
-            return {**base, "after": read.decoded(cmd.expected(payload)), "verified": None,
-                    "note": "acked; this register reads back the new value only after reconnecting"}
-        after_raw = await self.read_payload(read.name)
         want = cmd.expected(payload)
+        after_raw = await self.read_payload(read.name)
         ok = after_raw[: len(want)] == want
+        q = self.firmware.quirks.get("config_stale_readback")
+        if not ok and q and cmd.name in q.commands:
+            # the firmware saves this write from a timer (~500 ms): poll until it shows up
+            deadline = time.monotonic() + q.extra.get("readback_wait_s", 3.0)
+            while not ok and time.monotonic() < deadline:
+                await asyncio.sleep(q.extra.get("readback_poll_s", 0.25))
+                after_raw = await self.read_payload(read.name)
+                ok = after_raw[: len(want)] == want
         result = {**base, "after": read.decoded(after_raw), "verified": ok}
         if not ok:
             raise WriteMismatch(

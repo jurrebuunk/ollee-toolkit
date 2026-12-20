@@ -83,3 +83,45 @@ async def test_weather_send_and_clear(watch):
     assert ack.target == 0x5A
     ack = await watch.write(T("set_weather"), weather.clear_payload())
     assert ack.target == 0x5A
+
+
+async def test_screen_hello_then_clock(watch):
+    """0x29: 'hello' greeting (plays a short chime), then back to the clock face. Nothing is saved."""
+    from ollee.firmware.codecs import screen
+    ack = await watch.write(T("show_screen"), screen.encode_screen("hello"))
+    assert ack.target == 0x49
+    import asyncio
+    await asyncio.sleep(3)
+    ack = await watch.write(T("show_screen"), screen.encode_screen("clock"))
+    assert ack.target == 0x49
+
+
+async def test_config_readback_delay(watch):
+    """Quirk config_stale_readback: the firmware saves a 0x33 write from a 500 ms timer.
+    Measure whether 0x32 shows the new bytes after a short wait (no reconnect)."""
+    import asyncio
+    import time
+    orig = await watch.read_payload("config")
+    cur = config.decode_config(orig)
+    new = config.apply_config(orig, autosleep_seconds=10 if cur["autosleep_seconds"] != 10 else 30)
+    await watch.write(T("set_config"), new)
+    t0, seen = time.monotonic(), None
+    for _ in range(12):
+        await asyncio.sleep(0.5)
+        if await watch.read_payload("config") == new:
+            seen = round(time.monotonic() - t0, 1)
+            break
+    print(f"\nconfig read-back showed the new bytes after: {seen} s (None = not within 6 s)")
+    await watch.write(T("set_config"), orig)
+    watch.config_readback_delay = seen
+
+
+async def test_named_settings_and_bedtime(watch):
+    """Flip mute and the bedtime hour, verify in the same connection (delayed save), put back."""
+    orig = await watch.read_payload("config")
+    cur = config.decode_config(orig)
+    new_bed = 3 if cur.get("bedtime_hour") != 3 else 4
+    r = await watch.settings.set(named={"mute": not cur["mute"]}, bedtime_hour=new_bed)
+    assert r["verified"] is True and r["after"]["mute"] is (not cur["mute"]) and r["after"]["bedtime_hour"] == new_bed
+    back = await watch.write_verified(T("set_config"), orig)
+    assert back["verified"] is True
