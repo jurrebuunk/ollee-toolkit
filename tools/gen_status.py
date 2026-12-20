@@ -206,55 +206,54 @@ def wrap(text: str, width_px: int, px_per_char: float = 6.4) -> list[str]:
 
 
 def badge(x: int, y: int, label: str, value: str, color: str) -> tuple[str, int]:
-    lw, vw = int(6.2 * len(label)) + 14, int(6.2 * len(value)) + 14
-    svg = (f'<rect x="{x}" y="{y}" width="{lw}" height="20" rx="3" fill="#3d444d"/>'
-           f'<rect x="{x + lw}" y="{y}" width="{vw}" height="20" fill="{color}"/>'
-           f'<rect x="{x + lw + vw - 6}" y="{y}" width="6" height="20" rx="3" fill="{color}"/>'
-           f'<text x="{x + 7}" y="{y + 14}" class="b">{escape(label)}</text>'
-           f'<text x="{x + lw + 7}" y="{y + 14}" class="b">{escape(value)}</text>')
+    lw, vw = int(8.6 * len(label)) + 18, int(8.6 * len(value)) + 18
+    svg = (f'<rect x="{x}" y="{y}" width="{lw}" height="26" rx="4" fill="#3d444d"/>'
+           f'<rect x="{x + lw}" y="{y}" width="{vw}" height="26" fill="{color}"/>'
+           f'<rect x="{x + lw + vw - 8}" y="{y}" width="8" height="26" rx="4" fill="{color}"/>'
+           f'<text x="{x + 8}" y="{y + 18}" class="b">{escape(label)}</text>'
+           f'<text x="{x + lw + 8}" y="{y + 18}" class="b">{escape(value)}</text>')
     return svg, lw + vw
 
 
 def render(sections: list[tuple[str, list]], badges: list[tuple[str, str, str]], gaps: list[str] = ()) -> str:
     parts, y = [], PAD
     inner = W - 2 * PAD
-    parts.append(f'<text x="{PAD}" y="{y + 16}" class="h1">Ollee Watch firmware {escape(samples.VERIFIED[-1])} · '
+    parts.append(f'<text x="{PAD}" y="{y + 22}" class="h1">Ollee Watch firmware {escape(samples.VERIFIED[-1])} · '
                  f'reverse engineering status</text>')
-    y += 30
+    y += 40
     est = overall(sections)
-    parts.append(f'<text x="{PAD}" y="{y + 28}" class="big">{est:.0f}%</text>'
-                 f'<text x="{PAD + 86}" y="{y + 11}" class="s">estimated completion (see README for how it is scored)</text>'
-                 + bar(PAD + 86, y + 18, inner - 86, est, 12))
-    y += 44
+    parts.append(f'<text x="{PAD}" y="{y + 36}" class="big">{est:.0f}%</text>'
+                 f'<text x="{PAD + 110}" y="{y + 14}" class="s">estimated completion (see below for how it is scored)</text>'
+                 + bar(PAD + 110, y + 24, inner - 110, est, 14))
+    y += 58
     if gaps:
-        parts.append(f'<text x="{PAD}" y="{y + 12}" class="h3">Biggest gaps</text>')
-        y += 18
-        colw = inner // 2
-        for i, g in enumerate(gaps):
-            gx, gy = PAD + (i % 2) * colw, y + (i // 2) * 17
-            parts.append(f'<text x="{gx}" y="{gy + 12}" class="s">• {escape(fit(g, int(colw / 6.4) - 3))}</text>')
-        y += ((len(gaps) + 1) // 2) * 17 + 8
+        parts.append(f'<text x="{PAD}" y="{y + 16}" class="h3">Biggest gaps</text>')
+        y += 26
+        for g in gaps:
+            parts.append(f'<text x="{PAD}" y="{y + 15}" class="s">• {escape(fit(g, int(inner / 8.2) - 3))}</text>')
+            y += 24
+        y += 8
     x = PAD
     for label, value, color in badges:
         svg, w = badge(x, y, label, value, color)
         if x + w > W - PAD:
-            x, y = PAD, y + 26
+            x, y = PAD, y + 34
             svg, w = badge(x, y, label, value, color)
         parts.append(svg)
-        x += w + 8
-    y += 36
+        x += w + 10
+    y += 48
     for title, items in sections:
         quirk = items and items[0][1].startswith("q_")
         sc = score(items)
-        parts.append(f'<text x="{PAD}" y="{y + 13}" class="h2">{escape(title)}</text>')
+        parts.append(f'<text x="{PAD}" y="{y + 18}" class="h2">{escape(title)}</text>')
         if sc is not None and not quirk:
-            parts.append(bar(W - PAD - 150, y + 5, 110, 100 * sc)
-                         + f'<text x="{W - PAD}" y="{y + 13}" class="h2" text-anchor="end">{100 * sc:.0f}%</text>')
+            parts.append(bar(W - PAD - 190, y + 8, 130, 100 * sc, 10)
+                         + f'<text x="{W - PAD}" y="{y + 18}" class="h2" text-anchor="end">{100 * sc:.0f}%</text>')
         elif quirk:
-            parts.append(f'<text x="{W - PAD}" y="{y + 13}" class="h2 bad" text-anchor="end">{len(items)}</text>')
-        y += 18
-        parts.append(f'<text x="{PAD}" y="{y + 11}" class="s">{escape(summary(items))}</text>')
-        y += 18
+            parts.append(f'<text x="{W - PAD}" y="{y + 18}" class="h2 bad" text-anchor="end">{len(items)}</text>')
+        y += 28
+        parts.append(f'<text x="{PAD}" y="{y + 14}" class="s">{escape(summary(items))}</text>')
+        y += 26
         for i, (name, state, tip) in enumerate(items):
             col, row = i % COLS, i // COLS
             tx, ty = PAD + col * (TILE_W + GAP), y + row * (TILE_H + GAP)
@@ -262,23 +261,23 @@ def render(sections: list[tuple[str, list]], badges: list[tuple[str, str, str]],
             parts.append(f'<g><title>{escape(tip)}</title><rect x="{tx}" y="{ty}" width="{TILE_W}" '
                          f'height="{TILE_H}" rx="3" fill="{fill}"/><text x="{tx + 5}" y="{ty + 14}" '
                          f'class="t">{escape(fit(name, 14))}</text></g>')
-        y += ((len(items) + COLS - 1) // COLS) * (TILE_H + GAP) + 18
+        y += ((len(items) + COLS - 1) // COLS) * (TILE_H + GAP) + 28
     for legend in (STATES, QUIRK_STATES):
         x = PAD
         for state, (fill, label) in legend.items():
-            w = 26 + int(6.2 * len(label))
+            w = 30 + int(7.6 * len(label))
             if x + w > W - PAD:
-                x, y = PAD, y + 20
-            parts.append(f'<rect x="{x}" y="{y}" width="12" height="12" rx="2" fill="{fill}"/>'
-                         f'<text x="{x + 18}" y="{y + 10}" class="l">{escape(label)}</text>')
-            x += w + 14
-        y += 20
+                x, y = PAD, y + 26
+            parts.append(f'<rect x="{x}" y="{y}" width="16" height="16" rx="3" fill="{fill}"/>'
+                         f'<text x="{x + 24}" y="{y + 13}" class="l">{escape(label)}</text>')
+            x += w + 16
+        y += 26
     y += PAD - 4
     style = ("<style>text{font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif}"
-             ".h1{font-size:16px;font-weight:600;fill:#e6edf3}.h2{font-size:13px;font-weight:600;fill:#e6edf3}"
-             ".h3{font-size:12px;font-weight:600;fill:#e6edf3}.bad{fill:#f85149}"
-             ".s{font-size:12px;fill:#9198a1}.t{font-size:10px;fill:#fff}.b{font-size:11px;fill:#fff}"
-             ".l{font-size:11px;fill:#9198a1}.big{font-size:30px;font-weight:700;fill:#e6edf3}</style>")
+             ".h1{font-size:24px;font-weight:600;fill:#e6edf3}.h2{font-size:20px;font-weight:600;fill:#e6edf3}"
+             ".h3{font-size:16px;font-weight:600;fill:#e6edf3}.bad{fill:#f85149}"
+             ".s{font-size:16px;fill:#9198a1}.t{font-size:10px;fill:#fff}.b{font-size:14px;fill:#fff}"
+             ".l{font-size:15px;fill:#9198a1}.big{font-size:40px;font-weight:700;fill:#e6edf3}</style>")
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{y}" viewBox="0 0 {W} {y}" '
             f'role="img" aria-label="Ollee firmware reverse engineering status">{style}'
             f'<rect width="{W}" height="{y}" rx="6" fill="#0d1117"/>' + "".join(parts) + "</svg>\n")
