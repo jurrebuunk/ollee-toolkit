@@ -47,7 +47,7 @@ So do things in one connection: `ollee batch`, `sync`, or the hardware test sess
 | Quick timer; 10 interval slots; start | ✅ quick only | ✅ | `timer …` |
 | Faces: show/hide, order, favorite | ✅ | ✅ | `faces …` |
 | Name tag | ✅ | ✅ | `nametag` |
-| Backlight colour, auto-sleep | ✅ | ✅ (reads back only after reconnect) | `settings …` |
+| Backlight colour, auto-sleep | ✅ | ✅ (read-back waits ~0.7 s for the delayed save) | `settings …` |
 | Remote actions: light, clock, name tag, alarm, steps | – | ✅ | `button …` |
 | Step history: show, save to CSV, clear | ✅ | ✅ | `steps [--save] [--clear]` |
 | Backup / restore (not the timer) | ✅ | ✅ | `backup`, `restore` |

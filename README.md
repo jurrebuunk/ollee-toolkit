@@ -162,8 +162,8 @@ pytest tests/hardware --hw -v -s    # real watch over one connection; every chan
 
 - Every write command takes `--dry-run`. Shared registers are read-modify-write.
 - The first write of a run saves a full backup to `~/.local/state/ollee/backups/` (skip with `--no-backup`).
-- After a write the register is read back and compared. Exception: settings (`0x33`) only read back fresh
-  after reconnecting, so `ollee get config` on the next run confirms it.
+- After a write the register is read back and compared. Settings (`0x33`) are saved by the watch about
+  0.5 s after the write, so their read-back waits up to 3 s for it (see `docs/QUIRKS.md`).
 - `0x20` (factory reset / hang / erase) and `0x21` (bootloader) are always refused. The step-history delete only runs from `steps --clear`, after the CSV
   has been written and checked.
 - Connecting takes about 20 s (the watch advertises about every 8 s); requests take about 100 ms. Use `batch` or `sync` to do

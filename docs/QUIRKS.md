@@ -14,7 +14,7 @@ Verified firmware: 00.01.11.
 
 | Quirk | Kind | Firmware | Issue |
 |---|---|---|---|
-| [Settings read back stale until reconnect](#config_stale_readback) | workaround | 00.01.11+ | https://github.com/jurrebuunk/ollee-toolkit/issues/1 |
+| [Settings are saved about 0.5 s after the write](#config_stale_readback) | workaround | 00.01.11+ | https://github.com/jurrebuunk/ollee-toolkit/issues/1 |
 | [Name tag overlay blocks the link and acks late](#nametag_late_ack) | workaround | 00.01.11+ | https://github.com/jurrebuunk/ollee-toolkit/issues/2 |
 | [Alarm 'play now' only plays the tone](#play_now_ignores_settings) | workaround | 00.01.11+ | https://github.com/jurrebuunk/ollee-toolkit/issues/3 |
 | [Interval timer slots can't be read back](#timer_slots_write_only) | limitation | 00.01.11+ | https://github.com/jurrebuunk/ollee-toolkit/issues/4 |
@@ -25,15 +25,15 @@ Verified firmware: 00.01.11.
 | [Databank write zeroes the rest of its flash record](#databank_record_zeroed) | decoding | 00.01.11+ | https://github.com/jurrebuunk/ollee-toolkit/issues/9 |
 
 <a id="config_stale_readback"></a>
-## Settings read back stale until reconnect
+## Settings are saved about 0.5 s after the write
 
 `config_stale_readback` · workaround · firmware 00.01.11+ · commands: `set_config`, `config`
 
-**Seen:** After a 0x33 write, 0x32 keeps returning the old bytes until the next connection. The firmware stages the bytes (0x08010368) and saves them later from an event (0x0801519e).
+**Seen:** A 0x33 write is acked at once, but the firmware stages the bytes (0x08010368) and saves them from a 500 ms timer (event 0x2a -> 0x0801519e). A 0x32 read right after the write returns the old bytes. Measured on the watch 2026-12-20: the new bytes read back after 0.7 s. (Until then the toolkit read immediately and wrongly concluded it needed a reconnect.)
 
-**Workaround now:** Writes to set_config are not compared right away (verified=None); the hardware test reconnects and compares then.
+**Workaround now:** write_verified re-reads 0x32 every 0.25 s for up to 3 s until it matches, so settings writes are verified in the same connection.
 
-**Better fix to try:** Find what triggers the deferred save so the read-back can be checked in the same connection (e.g. a short wait, or a read that forces the event).
+**Better fix to try:** Nothing more needed; kept as a quirk because the delay is firmware behaviour.
 
 **Issue:** https://github.com/jurrebuunk/ollee-toolkit/issues/1
 

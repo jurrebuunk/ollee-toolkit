@@ -179,3 +179,44 @@ def test_restore_includes_new_registers_and_old_key():
             assert set(res["changed"]) == {"face_settings", "databank"}
             assert (await w.read("face_settings"))["heart_rate_setting"] == 5
     asyncio.run(go())
+
+
+# -- 0.6: settings bits, bedtime, screen, Multi-Alarm "once" (firmware RE 2026-12-20) ----------------
+def test_config_named_bits_and_bedtime():
+    from ollee.firmware.codecs import config as cfg
+    d = cfg.decode_config(REAL_CONFIG)  # user's watch: mask 0x024e742d, byte 14 = 2
+    assert d["motion_sensor"] and not d["mute"] and not d["lift_to_light"] and not d["random_backlight"]
+    assert d["bedtime_hour"] == 1 and d["light_code"] == 0
+    p = cfg.apply_config(REAL_CONFIG, bits={cfg.NAMED_BITS["mute"]: True}, bedtime_hour=23)
+    assert cfg.decode_config(p)["mute"] and p[14] == 24 and p[4:14] == REAL_CONFIG[4:14]
+    assert cfg.apply_config(REAL_CONFIG, bedtime_hour="off")[14] == 0
+    with pytest.raises(ValueError):
+        cfg.apply_config(REAL_CONFIG, bedtime_hour=24)
+
+
+def test_multialarm_once_and_alias():
+    p = alarm.apply_slot(REAL_ALARM, 1, state="os", time="7:00")
+    assert p[13:17] == bytes([7, 0, 2, 0])
+    assert alarm.decode_alarm(alarm.expected_readback(p))["multi_alarm"][0]["state"] == "once"
+
+
+def test_screen_codec():
+    from ollee.firmware.codecs import screen
+    assert screen.encode_screen("hello") == bytes([0, 0, 2])
+    assert screen.encode_screen("clock") == bytes([0, 0, 1])
+    assert screen.encode_screen("number", 42) == bytes([0, 42, 0])
+    assert screen.decode_screen(bytes([0, 42, 0])) == {"mode": "number", "number": 42}
+    with pytest.raises(ValueError):
+        screen.encode_screen("number", 100)
+
+
+def test_cli_screen_and_named_settings(capsys):
+    code, out = run(capsys, "screen", "hello")
+    assert code == 0 and out["screen"]["sent"] == "00 00 02"
+    code, out = run(capsys, "screen", "number", "7")
+    assert code == 0 and out["screen"]["sent"] == "00 07 00"
+    assert run(capsys, "screen", "number")[0] == 2
+    code, out = run(capsys, "settings", "--mute", "on", "--lift-to-light", "on")
+    assert code == 0 and out["config"]["after"]["mute"] and out["config"]["after"]["lift_to_light"]
+    code, out = run(capsys, "multialarm", "3", "once", "--time", "6:00")
+    assert code == 0 and out["multi_alarm"]["after"]["multi_alarm"][2]["state"] == "once"

@@ -78,6 +78,10 @@ class Watch(Session):
         return features.Weather(self)
 
     @cached_property
+    def screen(self) -> features.Screen:
+        return features.Screen(self)
+
+    @cached_property
     def steps(self) -> features.Steps:
         return features.Steps(self)
 

@@ -45,7 +45,7 @@ async def _reconnect(watch):
 
 @pytest.mark.parametrize("change", ["backlight", "autosleep"])
 async def test_config(watch, change):
-    """0x32 only shows a 0x33 write after reconnecting, so verify across a reconnect."""
+    """Quirk config_stale_readback: write_verified waits for the delayed save; a reconnect confirms it stuck."""
     orig = await watch.read_payload("config")
     cur = config.decode_config(orig)
     if change == "backlight":
@@ -54,7 +54,7 @@ async def test_config(watch, change):
         new = config.apply_config(orig, autosleep=not cur["autosleep"],
                                   autosleep_seconds=30 if cur["autosleep_seconds"] != 30 else 60)
     r = await watch.write_verified(T("set_config"), new)
-    assert r["verified"] is None
+    assert r["verified"] is True
     await _reconnect(watch)
     after = await watch.read_payload("config")
     await watch.write(T("set_config"), orig)  # put it back (checked by the session teardown)

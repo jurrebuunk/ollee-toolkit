@@ -51,7 +51,7 @@ Behaviour that needs workarounds: `docs/QUIRKS.md`.
 | `0x26` | `set_timers` | write | safe | 00.01.11+ | watch | quick timer + 10 interval slots (+ start) |  |
 | `0x27` | `activity` | read | safe | 00.01.11+ | watch | step records waiting on the watch |  |
 | `0x28` | `activity_record` | read | safe | 00.01.11+ | watch | next pending step record |  |
-| `0x29` | `unknown_29` | action | safe | 00.01.11+ | unknown | 3 bytes [a, b, mode] into Steps-face code; not decoded, not exposed | handler 0x08010560 -> 0x0801b7e4 / 0x0801b828 / 0x0801b838 |
+| `0x29` | `show_screen` | action | safe | 00.01.11+ | derived | [a, b, mode]: 1 = clock face, 2 = 'hello' greeting with chime, else show number a<<8/b with 'PC' | handler 0x08010560 -> 0x0801b828 / 0x0801b838 / 0x0801b7e4 |
 | `0x2A` | `version` | read | safe | 00.01.11+ | watch | firmware version and battery voltage | handler 0x0800f718 |
 | `0x2B` | `alarm` | read | safe | 00.01.11+ | watch | alarm, hourly chime and the 5 Multi-Alarm slots | handler 0x0800fbbc |
 | `0x2C` | `timer` | read | safe | 00.01.11+ | watch | quick timer (+ interval slots if the firmware sends them) |  |
@@ -82,7 +82,7 @@ Behaviour that needs workarounds: `docs/QUIRKS.md`.
 | `0x22` | W | live backlight `[mode, R, G, B, dim]`: applied at once; mode 0 saves, 1 saves + lights, other = preview only; dim 0..8 = right-shift per channel | `backlight` | watch (preview) |
 | `0x23` | W | set clock: LE `u32 unix, i32 utc_offset_s, i32 lat×1000, i32 lon×1000, u16 ms (0x0003), u16 sun/moon minutes offset (0xFFFF = none)`; the RTC is set to local time | written by the CLI | verified |
 | `0x24` | R | clock: LE `u32 RTC (local seconds), i32 stored utc_offset_s`; UTC = first − second | `get clock` | watch |
-| `0x25` | W | alarm record, 13 bytes (see below) + 5 Multi-Alarm slots `[hour, minute, state 0 off/1 on/2 "oS", sound 0–14]`; playNow ≠ 0 only plays tone byte 6 and saves nothing | written by the CLI | verified |
+| `0x25` | W | alarm record, 13 bytes (see below) + 5 Multi-Alarm slots `[hour, minute, state 0 off / 1 on (every day) / 2 once ("oS", reset to 0 after ringing), sound 0–14]`; playNow ≠ 0 only plays tone byte 6 and saves nothing | written by the CLI | verified |
 | `0x26` | W | timers: `HH MM SS MODE` + 10 × LE u32 seconds; MODE 0 save, 1 single, 2 interval | written by the CLI | verified |
 | `0x27` | R | BE u32 number of pending step records | `get activity` | openOllee |
 | `0x28` | R | next step record (cursor): BE u32 typeFlags, start, end, steps; times are watch-local seconds; the watch closes a record on every BLE connect | `steps` | watch |
@@ -94,7 +94,7 @@ Behaviour that needs workarounds: `docs/QUIRKS.md`.
 | `0x2F` | W | name tag, ≤ 6 ASCII | written by the CLI | verified |
 | `0x30` | R | face settings: BE u32 Steps-face value (config +0x48, reads 100, meaning unknown) + u8 Heart Rate face setting 5/10/20/30 (+0x27) | `get face_settings` | watch |
 | `0x31` | W | write of `0x30` (5 bytes) | `facesettings` | watch |
-| `0x32` | R | config: BE u32 settings mask (bit 6 autosleep; bit 13 probably "BLE always on"), BE u32 autosleep s, `FF RR GG BB` backlight, u8 backlight dim 0..8, u8 config +0x7c, u8 config +0xc0 (both unknown) | `get config` | watch |
+| `0x32` | R | config: BE u32 settings mask (bits: see FINDINGS.md "Settings mask"), BE u32 autosleep s, `FF RR GG BB` backlight, u8 backlight dim 0..8, u8 config +0x7c (unknown), u8 bedtime hour + 1 (0 = off) | `get config` | watch |
 | `0x33` | W | config write (read-modify-write only!). Acked and applied, but `0x32` returns the old bytes until the next connection | `settings` | watch |
 | `0x34` | W | BE i32 world-time offset s + 7 × 2-char weekday labels | written by the CLI | verified |
 | `0x35` | R | read of `0x34` | `get weekdays` | verified |
@@ -102,6 +102,7 @@ Behaviour that needs workarounds: `docs/QUIRKS.md`.
 | `0x37` | R | faces table: header `04 00000000 00`, then 6-byte `ID 01 HIDDEN 01 STARRED SLOT` (HIDDEN 00 = shown) | `get faces` | watch |
 | `0x38` | W | remote IO: `00 00 01` light, `00 03 00` clock, `03 00 00` name tag, `00 01 00` alarm, `00 00 03` steps | not exposed | openOllee |
 | `0x39` | R | BE u16 from RAM 0x20005482, set by an internal radio/BLE handler; reads `00 2d`; meaning unknown | raw | unknown |
+| `0x29` | W | screen `[a, b, mode]`: 1 clock face, 2 "hello" greeting + chime, else show number `a<<8\|b` with "PC"; ack only, nothing saved | `screen` | watch |
 | `0x3A` | W | weather: 5 × `[day, month, high, low, uv<<4 \| condition, rain %, humidity %, feels]` (temps signed °C) + 1 unused byte; ack only, no read | `weather` | watch (acked) |
 | `0x3B` | W | databank: 220 bytes = 10 × `[icon, text 20 bytes NUL-padded, pad]` | `databank` | watch |
 | `0x3C` | R | databank read, same 220 bytes | `get databank` | watch |

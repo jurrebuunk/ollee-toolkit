@@ -25,7 +25,7 @@ async def cmd_multialarm(args) -> int:
                                                                       if "warnings" in data else {})})
         return EXIT_OK
     if args.state is None and args.time is None and args.sound is None:
-        raise CliError("nothing to change: give on|off|os, --time and/or --sound", EXIT_USAGE)
+        raise CliError("nothing to change: give on|off|once, --time and/or --sound", EXIT_USAGE)
     async with connect(args) as w:
         res = await w.multialarm.set_slot(args.slot, time=args.time, state=args.state, sound=args.sound,
                                           dry_run=dry(args))
@@ -121,10 +121,32 @@ async def cmd_backlight(args) -> int:
     return EXIT_OK
 
 
+# -- Screen (0x29) -------------------------------------------------------------------------
+async def cmd_screen(args) -> int:
+    if args.what == "number" and args.number is None:
+        raise CliError("give the number to show, e.g. `ollee screen number 42`", EXIT_USAGE)
+    async with connect(args) as w:
+        if args.what == "hello":
+            res = await w.screen.hello(dry_run=dry(args))
+        elif args.what == "clock":
+            res = await w.screen.clock(dry_run=dry(args))
+        else:
+            res = await w.screen.number(args.number, dry_run=dry(args))
+    emit_write(args, {"screen": res})
+    return EXIT_OK
+
+
 def register(sub, common) -> None:
+    s = sub.add_parser("screen", parents=[common], help="show 'hello', a number, or the clock face (0x29)")
+    s.add_argument("what", choices=["hello", "number", "clock"])
+    s.add_argument("number", nargs="?", type=int, help="0-99, for `number`")
+    add_write_options(s)
+    s.set_defaults(func=cmd_screen)
+
     s = sub.add_parser("multialarm", parents=[common], help="show or change the 5 Multi-Alarm slots")
     s.add_argument("slot", nargs="?", type=int, choices=range(1, 6), metavar="SLOT", help="1-5 (omit to show)")
-    s.add_argument("state", nargs="?", choices=alarm.SLOT_STATES, help="off | on | os (watch shows 'oS')")
+    s.add_argument("state", nargs="?", choices=alarm.SLOT_STATES + list(alarm.SLOT_STATE_ALIASES),
+                   help="off | on (every day) | once (rings once, then off; watch shows 'oS')")
     s.add_argument("--time", metavar="HH:MM")
     s.add_argument("--sound", type=int, choices=range(alarm.SLOT_SOUNDS), metavar="0-14",
                    help="0 = default alarm sound, 1-14 other patterns")
