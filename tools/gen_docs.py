@@ -85,7 +85,14 @@ def main(argv: list[str]) -> int:
     spec = importlib.util.spec_from_file_location("gen_status", ROOT / "tools" / "gen_status.py")
     gen_status = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(gen_status)
-    targets = {proto: new_proto, ROOT / "docs" / "QUIRKS.md": quirks_doc(), gen_status.OUT: gen_status.build()}
+    svg = gen_status.build()
+    # README links the image with a content hash, so GitHub and browsers never show a cached old one
+    import hashlib
+    import re as _re
+    readme = ROOT / "README.md"
+    ver = hashlib.sha1(svg.encode()).hexdigest()[:8]
+    new_readme = _re.sub(r"\(docs/status\.svg(\?v=[0-9a-f]+)?\)", f"(docs/status.svg?v={ver})", readme.read_text())
+    targets = {proto: new_proto, ROOT / "docs" / "QUIRKS.md": quirks_doc(), gen_status.OUT: svg, readme: new_readme}
     stale = [p for p, t in targets.items() if not p.exists() or p.read_text() != t]
     if check:
         for p in stale:

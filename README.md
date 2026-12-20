@@ -16,7 +16,7 @@ handlers; tested on 01.05.00). Other firmware: reads work, writes are refused un
 
 ## Status
 
-![Reverse engineering status](docs/status.svg)
+![Reverse engineering status](docs/status.svg?v=546a7a92)
 
 The headline percentage is an estimate: each tile counts 100% when implemented (green), 70% when understood
 but not exposed (blue), 40% when partly understood (amber) and 0% when open (grey); unused tiles (dark) don't
