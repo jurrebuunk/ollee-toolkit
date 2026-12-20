@@ -18,38 +18,38 @@ gaps = [
 ]
 
 [[section]]
-title = "Settings fields (config struct, firmware 00.01.11)"
+title = "Settings fields"
 items = [
-  { name = "+0x20 name tag", state = "done" },
-  { name = "+0x26 backlight dim", state = "done" },
-  { name = "+0x27 heart-rate set.", state = "done" },
-  { name = "+0x40 world time", state = "done" },
-  { name = "+0x44 settings mask", state = "done" },
-  { name = "+0x48 step goal", state = "done" },
-  { name = "+0x4c backlight colour", state = "done" },
-  { name = "+0x50 auto-sleep", state = "done" },
-  { name = "+0x6c home offset", state = "done" },
-  { name = "+0x70 latitude", state = "done" },
-  { name = "+0x74 longitude", state = "done" },
-  { name = "+0x7c clock format", state = "done" },
-  { name = "+0x84 weekday labels", state = "done" },
+  { name = "name tag", state = "done" },
+  { name = "backlight dim", state = "done" },
+  { name = "heart rate", state = "done" },
+  { name = "world time", state = "done" },
+  { name = "settings mask", state = "done" },
+  { name = "step goal", state = "done" },
+  { name = "backlight colour", state = "done" },
+  { name = "auto-sleep", state = "done" },
+  { name = "home offset", state = "done" },
+  { name = "latitude", state = "done" },
+  { name = "longitude", state = "done" },
+  { name = "clock format", state = "done" },
+  { name = "weekday labels", state = "done" },
   { name = "alarm block", state = "done" },
-  { name = "+0xac multi-alarm", state = "done" },
-  { name = "+0xc0 bedtime", state = "done" },
-  { name = "+0xc1 weather", state = "done" },
-  { name = "+0xe9 weather extra", state = "none" },
-  { name = "+0xea sun/moon offset", state = "known" },
+  { name = "multi-alarm", state = "done" },
+  { name = "bedtime", state = "done" },
+  { name = "weather", state = "done" },
+  { name = "weather extra", state = "none" },
+  { name = "sun/moon offset", state = "known" },
   { name = "faces table", state = "done" },
   { name = "timer slots", state = "partial" },
   { name = "databank record", state = "done" },
 ]
 
 [[section]]
-title = "Watch faces (what the toolkit can set or read for each)"
+title = "Watch faces"
 items = [
   { name = "01 boot", state = "none" },
   { name = "02 hello / PC", state = "done" },
-  { name = "03 battery (BV)", state = "known" },
+  { name = "03 battery", state = "known" },
   { name = "04 clock", state = "done" },
   { name = "05 alarm", state = "done" },
   { name = "06 world time", state = "done" },
@@ -71,11 +71,11 @@ items = [
 ]
 
 [[section]]
-title = "Forge support (goal 2: needs Forge firmware, not shipped yet)"
+title = "Forge support (goal 2)"
 items = [
-  { name = "Forge BLE service", state = "open", note = "C6FB0001-...; absent on firmware 00.01.11" },
-  { name = "forge push / listen", state = "open" },
-  { name = "forge check / build", state = "open", note = "8158-byte limit, terser" },
-  { name = "install face A/B/C", state = "open" },
-  { name = "databank round-trip", state = "done", note = "databank write works today (0x3B)" },
+  { name = "BLE service", state = "open", note = "C6FB0001-...; absent on firmware 00.01.11" },
+  { name = "push / listen", state = "open" },
+  { name = "check / build", state = "open", note = "8158-byte limit, terser" },
+  { name = "install face", state = "open" },
+  { name = "databank", state = "done", note = "databank write works today (0x3B)" },
 ]
