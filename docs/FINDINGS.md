@@ -88,7 +88,7 @@ API/CLI (`settings --mute …`), the rest are notes only.
 | 2 | `0x08021ed0` (Temperature), `0x0801c740`, `0x0801c8dc` | **temperature_log**: registers the hourly handler `0x08022068` that writes a temperature record (type 1) into the history queue; also passed to the motion-sensor setup |
 | 3 | `0x0801c740` → `0x08012b48` | motion sensor: picks which built-in sensor program is loaded (register tables at `0x08039c20`/`0x08039cbc`/`0x08039d5c`); the sensor reports ID `0x47` at register `0x0F`. Exact feature open |
 | 21 | `0x0801c740` → `0x080125ec` | motion sensor: sets a flag (`0x400`) in the sensor config registers `0x6F`–`0x75`. Exact feature open |
-| 4 | `0x0800d114` → `0x0800d0e8` | **mute**: the sound player `0x0800c760` skips sounds 0–4 (button beeps); alarm sounds (5+) still play |
+| 4 | `0x0800d114` → `0x0800d0e8` | **mute**: the sound player `0x0800c760` skips sounds 0–4 (button beeps); alarm sounds (5+) still play. On the watch: while ALARM is held on the clock face (`0x080167cc`), LIGHT toggles it (`0x080166d4`) and shows "sound Y" / "sound N" |
 | 5 | `0x0801c004` | **goal_sound**: event 0x2d (daily step goal reached, fired once by `0x0801bc28`) plays sound 2 |
 | 6 | `0x08016894`, `0x08016cfc` | auto-sleep; `0x08016cfc` *clears* it when an alarm rings (called with 0x23 from the alarm and Multi-Alarm ring code) |
 | 7–9 | `0x0801c9e4`, press `0x0801c83c`, release `0x0801c890` | **LIGHT button** (`--light`), a 3-bit code: 0 = hold only (light while held, app CONFIG_LIGHT_HOLD), 1/2/3/4/5 = 1/2/3/5/10 s, 6 = toggle, 7 = 2 s |

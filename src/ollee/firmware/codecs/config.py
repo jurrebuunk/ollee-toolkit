@@ -72,7 +72,8 @@ SETTINGS = {
                        "(app: 'Face timeout disable' = off)", False),
     "temperature_log": (2, "hourly temperature measurements into the history (app: CONFIG_ACCEL_TEMP)", False),
     "gestures": (3, "motion gestures: tilt to wake and tap (app: CONFIG_ACCEL_GESTURE)", False),
-    "mute": (4, "mute watch beeps; alarm and timer still sound (app: CONFIG_AUDIO_DISABLE)", False),
+    "mute": (4, "mute watch beeps; alarm and timer still sound; on the watch: hold ALARM + press LIGHT "
+                "('sound N') (app: CONFIG_AUDIO_DISABLE)", False),
     "goal_sound": (5, "chime when the daily step goal is reached (app: CONFIG_PEDOMETER_BEEP)", False),
     "autosleep": (6, "turn the screen off after the auto-sleep period (app: CONFIG_AUTOSLEEP_ON)", False),
     "heart_rate_tilt": (10, "tilt gesture starts/stops a heart-rate measurement (app: CONFIG_PULSE_TILT)", False),
