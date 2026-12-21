@@ -50,6 +50,7 @@ QUIRKS: list[Quirk] = [
     ),
     Quirk(
         "alarm_reads_rings_today", "Alarm read-back byte 0 is 'rings today', not on/off", since=FW_00_01_11,
+        tracker="https://github.com/jurrebuunk/ollee-toolkit/issues/11",
         commands=("alarm", "set_alarm"), kind="decoding",
         seen="The 0x2B reply copies the stored alarm record but overwrites byte 0 with 'today's weekday is in "
              "the day mask' (0x08015608 -> 0x08015ae8). Found 2026-12-21 when a Monday-only alarm read 01 on a "
