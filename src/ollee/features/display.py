@@ -23,6 +23,7 @@ class Settings(Feature):
         Quirk ``config_stale_readback``: the firmware saves ~0.5 s later; the read-back waits for it."""
         all_bits = dict(bits or {})
         for name, on in (named or {}).items():
+            name = config.SETTING_ALIASES.get(name, name)
             if name not in config.NAMED_BITS:
                 raise ValueError(f"unknown setting {name!r} (known: {', '.join(config.NAMED_BITS)})")
             all_bits[config.NAMED_BITS[name]] = on ^ (name in config.INVERTED)

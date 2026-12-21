@@ -242,8 +242,10 @@ def register(sub, common) -> None:
     s.add_argument("--dim", type=int, choices=range(config.MAX_DIM + 1), metavar="0-8",
                    help="backlight dimming: 0 = full brightness, 8 = off")
     s.add_argument("--ble-always-on", metavar="on|off", help="settings bit 13")
+    old = {new: o for o, new in config.SETTING_ALIASES.items()}
     for name, (bit, text, experimental) in config.SETTINGS.items():
-        s.add_argument("--" + name.replace("_", "-"), dest=name, metavar="on|off",
+        flags = ["--" + name.replace("_", "-")] + (["--" + old[name].replace("_", "-")] if name in old else [])
+        s.add_argument(*flags, dest=name, metavar="on|off",
                        help=f"{text} (bit {bit}{', experimental' if experimental else ''})")
     s.add_argument("--clock-format", choices=["12h", "24h", "watch"],
                    help="12h / 24h, or 'watch' = switchable with the clock face's button")

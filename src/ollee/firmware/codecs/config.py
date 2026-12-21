@@ -36,8 +36,7 @@ BIT_NOTES = {
     1: "when clear, leaving the clock face starts a timer back to it (event 0x30, 0x0801ce34)",
     2: "temperature log: hourly temperature record into the history queue (0x08021ed0 -> 0x08022068); "
        "also passed to the motion-sensor setup",
-    3: "motion sensor: selects which built-in sensor program 0x08012b48 loads (tables at 0x08039c20.., "
-       "chip ID 0x47 at reg 0x0F); exact feature open",
+    3: "gestures (app CONFIG_ACCEL_GESTURE): selects the motion sensor program with tilt/tap detection (0x08012b48)",
     4: "mute: short sounds 0-4 (button beeps) are skipped; alarm sounds still play (0x0800c760)",
     5: "goal sound: play sound 2 when the daily step goal is reached (event 0x2d -> 0x0801c004)",
     6: "auto-sleep; cleared by the firmware when an alarm rings (0x08016cfc)",
@@ -54,42 +53,53 @@ BIT_NOTES = {
     17: "beep (sound 4) when the watch wakes its Bluetooth for a sync (0x08016b94)",
     19: "step correction: each sensor step counts x0.5188, remainder carried (0x0801bc28, double at 0x0801be30)",
     20: "flash the light while an alarm, timer or Multi-Alarm slot rings (0x0801b584)",
-    21: "motion sensor: flag written into the sensor's config registers 0x6F-0x75 (0x080125ec); exact feature open",
-    18: "no code reads it",
+    21: "Bluetooth triple tap (app CONFIG_BLE_TAP): tap flag in the sensor config registers 0x6F-0x75 (0x080125ec)",
+    18: "no code reads it on 00.01.11 (one of the app flags LIGHT_CORRECT / EL_BT_SAFE_MODE / LIGHT_HOLD)",
     22: "double wrist gesture on the clock face: first flick arms a timer, second calls 0x08014c60(1) "
         "(likely the Favorite Glance)",
-    25: "no code reads it",
+    25: "no code reads it on 00.01.11 (one of the app flags LIGHT_CORRECT / EL_BT_SAFE_MODE / LIGHT_HOLD)",
     23: "alarm face: runs the motion-sensor handler while ringing (0x08015b70)",
     24: "night mode: after sunset mute button beeps, and lift-to-light works only then (0x0801cba0)",
     26: "random backlight colour each time the light turns on (hardware RNG, 0x0800ef68)",
-    27: "clock face: sets flag 0x2000495c and a button handler 0x08016df8; open",
+    27: "name-tag screensaver after 30 s idle (app CONFIG_SCREENSAVER): flag 0x2000495c, idle counter 0x080163b0",
     28: "no code reads it",
     29: "no code reads it",
     30: "no code reads it",
     31: "no code reads it",
 }
-# Named settings bits: name -> (bit, help, experimental). "Experimental" = the effect is read from
-# the firmware code but the name is ours (the official app's wording is not known).
+# Named settings bits: name -> (bit, help, experimental). Names follow the official app's CONFIG_* flags
+# and help texts (decompiled from the Android app's libapp.so, 2026-12-21); the bit positions come from
+# the firmware (docs/FINDINGS.md). experimental = the name/bit match is inferred, not shown by either.
 SETTINGS = {
-    "motion_sensor": (0, "motion sensor (steps, gestures)", False),
-    "auto_return": (1, "return to the clock face after a while on another face (bit 1 cleared)", True),
-    "temperature_log": (2, "log the temperature hourly into the history", False),
-    "mute": (4, "silence button beeps (alarms still sound)", False),
-    "goal_sound": (5, "play a sound when the daily step goal is reached", False),
-    "heart_rate_auto": (10, "Heart Rate face uses its 5/10/20/30 setting and the wrist gesture", True),
-    "face_animation": (11, "scrolling animation when switching faces", False),
-    "timeout_to_clock": (12, "go back to the clock face (with a beep) on the timeout event", True),
-    "counter_log": (14, "Counter face: save the count to the history when clearing it", True),
-    "stopwatch_log": (15, "Stopwatch: save the time to the history", True),
-    "lift_to_light": (16, "light up on the wrist gesture (clock face)", False),
-    "sync_beep": (17, "beep when the watch wakes its Bluetooth for a sync", True),
-    "step_correction": (19, "count each sensor step x0.52", True),
-    "flash_on_alarm": (20, "flash the light while an alarm or timer rings", False),
-    "double_flick": (22, "double wrist flick on the clock face (likely the Favorite Glance)", True),
-    "alarm_motion": (23, "run the motion-sensor handler while the alarm rings", True),
-    "night_mode": (24, "after sunset: mute beeps; lift-to-light only at night", False),
-    "random_backlight": (26, "random backlight colour each time", False),
+    "motion_sensor": (0, "motion sensor: steps and gestures (app: CONFIG_ACCEL_ENABLE)", False),
+    "auto_return": (1, "jump back to the clock face after 3 minutes without a button press "
+                       "(app: 'Face timeout disable' = off)", False),
+    "temperature_log": (2, "hourly temperature measurements into the history (app: CONFIG_ACCEL_TEMP)", False),
+    "gestures": (3, "motion gestures: tilt to wake and tap (app: CONFIG_ACCEL_GESTURE)", False),
+    "mute": (4, "mute watch beeps; alarm and timer still sound (app: CONFIG_AUDIO_DISABLE)", False),
+    "goal_sound": (5, "chime when the daily step goal is reached (app: CONFIG_PEDOMETER_BEEP)", False),
+    "heart_rate_tilt": (10, "tilt gesture starts/stops a heart-rate measurement (app: CONFIG_PULSE_TILT)", False),
+    "face_animation": (11, "animations between watch faces (app: CONFIG_ANIMATE_ENABLE)", False),
+    "hold_for_home": (12, "hold MODE to jump to the clock face (app: CONFIG_HOLD_FOR_HOME)", False),
+    "counter_log": (14, "store Counter values as events when clearing (app: CONFIG_EVENT_COUNTER)", False),
+    "stopwatch_log": (15, "store Stopwatch times as events (app: CONFIG_EVENT_STOPWATCH)", False),
+    "lift_to_light": (16, "tilt to turn the backlight on, clock face only; costs battery (app: CONFIG_LIGHT_TILT)", False),
+    "bluetooth_chime": (17, "unique chime when Bluetooth is activated (app: CONFIG_BLE_BEEP)", False),
+    "step_accuracy": (19, "step count accuracy filter, each step counts x0.52 (app: CONFIG_PEDOMETER_FILT, H/L)", False),
+    "flash_on_alarm": (20, "flash the light while an alarm or timer rings (app: CONFIG_ALARM_LIGHT)", False),
+    "bluetooth_tap": (21, "triple tap on the clock face activates Bluetooth (app: CONFIG_BLE_TAP)", True),
+    "favorite_glance": (22, "tilt twice on the clock face to jump to the favorite face (app: CONFIG_DOUBLE_GLANCE)", False),
+    "flip_snooze": (23, "flip the wrist to snooze a ringing alarm (app: CONFIG_FLIP_SNOOZE)", False),
+    "night_mode": (24, "from sunset to sunrise: mute beeps and chimes, tilt light only after sunset "
+                       "(app: CONFIG_SUNSET_MUTE, 'Night mode DND')", False),
+    "random_backlight": (26, "random backlight colour each time (app: CONFIG_DISCO_LIGHT, 'disco mode')", False),
+    "screensaver": (27, "show the name tag on the clock face after 30 s without input; not with auto sleep "
+                        "(app: CONFIG_SCREENSAVER)", False),
 }
+# pre-0.9 names, still accepted
+SETTING_ALIASES = {"heart_rate_auto": "heart_rate_tilt", "timeout_to_clock": "hold_for_home",
+                   "sync_beep": "bluetooth_chime", "step_correction": "step_accuracy",
+                   "double_flick": "favorite_glance", "alarm_motion": "flip_snooze"}
 # bits where "on" means the bit is CLEAR (the firmware tests for the bit being off)
 INVERTED = {"auto_return"}
 NAMED_BITS = {name: bit for name, (bit, _, _) in SETTINGS.items()}

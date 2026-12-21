@@ -46,5 +46,7 @@ ships Forge firmware. Supported now: firmware 00.01.11; other firmware is read-o
   `thumb.py` (disassembly with literals). Firmware base 0x08007000.
 - Analysis from other agents (DeepSeek/opencode sessions) has been wrong before: verify every claim in
   the firmware before implementing it.
-- Still open: settings bits 3, 21, 27; the Weather "d" view; whether the alarm on/off byte matters (#11);
-  the official app's names (needs the app-diff method or the arm64 split APK with `libapp.so`).
+- The official Android app is decompiled-readable: `research/app/` (libapp.so from the arm64 split APK,
+  Flutter, not obfuscated; `strings.txt`). Its CONFIG_* flags and help texts name every setting
+  (FINDINGS.md, "The official app"). Get a newer APK with apkeep `-o split_apk=true` into an existing dir.
+- Still open: bit positions of LIGHT_HOLD / LIGHT_CORRECT / EL_BT_SAFE_MODE; Forge.

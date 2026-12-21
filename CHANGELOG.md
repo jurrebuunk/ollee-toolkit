@@ -5,6 +5,14 @@ Until 1.0 the Python API, CLI flags and `--json` output may change between versi
 
 ## Unreleased
 
+- Settings named after the official app (decompiled `libapp.so`): new `--gestures` (bit 3),
+  `--bluetooth-tap` (bit 21), `--screensaver` (bit 27), `--hold-for-home` (bit 12); renamed
+  `heart_rate_auto`→`heart_rate_tilt`, `timeout_to_clock`→`hold_for_home`, `sync_beep`→`bluetooth_chime`,
+  `step_correction`→`step_accuracy`, `double_flick`→`favorite_glance`, `alarm_motion`→`flip_snooze`
+  (old flags still work). Nothing is experimental any more except `bluetooth_tap`'s bit.
+- `sync --sunmoon-offset` is really the Tide mode's lunitidal interval: now `--tide-interval` (old flag works).
+- Weather "d" confirmed as humidity.
+- `alarm off` clears the alarm's days (the watch ignores its on/off byte, tested), `alarm on` restores them.
 - Nix flake: `packages.default` (the `ollee` command), `overlays.default` (`pkgs.ollee`,
   `python3Packages.ollee`) and a dev shell; checks run the offline tests.
 - GitHub Actions CI: offline tests on Python 3.10 and 3.12, plus the Nix build.

@@ -162,9 +162,43 @@ no day mask, so state 1 ("on") rings every day. For state 2 ("oS", **once**) it 
 saves the slots (`0x0800e838`): the slot rings once. The sound is byte 3 (`0x08017904`); with bit 20 the light
 flashes too.
 
+## The official app (Android, decompiled strings, 2026-12-21)
+
+`libapp.so` from the arm64 split APK (Flutter, Dart 3.12.2, **not obfuscated**) names the settings and
+explains them in its help texts. It confirms the firmware readings above and fills the gaps:
+
+| App flag | Bit | | App flag | Bit |
+|---|---|---|---|---|
+| CONFIG_ACCEL_ENABLE | 0 | | CONFIG_EVENT_STOPWATCH | 15 |
+| CONFIG_FACE_TIMEOUT ("Face timeout disable": jump back to Clock after 3 min) | 1 | | CONFIG_LIGHT_TILT | 16 |
+| CONFIG_ACCEL_TEMP ("Enables temperature measurements") | 2 | | CONFIG_BLE_BEEP ("unique chime when Bluetooth is activated") | 17 |
+| CONFIG_ACCEL_GESTURE ("motion sensing gestures like tilt to wake and tap") | 3 | | CONFIG_PEDOMETER_FILT ("Step count accuracy mode", H/L) | 19 |
+| CONFIG_AUDIO_DISABLE ("Audio mute") | 4 | | CONFIG_ALARM_LIGHT | 20 |
+| CONFIG_PEDOMETER_BEEP ("Step count chime", "Goal alert") | 5 | | CONFIG_BLE_TAP ("triple tap on Clock face to activate Bluetooth") | 21 |
+| CONFIG_AUTOSLEEP_ON | 6 | | CONFIG_DOUBLE_GLANCE ("tilt twice … to jump to favorite face") | 22 |
+| CONFIG_PULSE_TILT ("wrist tilt gesture for heart rate") | 10 | | CONFIG_FLIP_SNOOZE ("Alarm flip snooze") | 23 |
+| CONFIG_ANIMATE_ENABLE ("Animations between watch faces") | 11 | | CONFIG_SUNSET_MUTE ("Night mode DND") | 24 |
+| CONFIG_HOLD_FOR_HOME | 12 | | CONFIG_DISCO_LIGHT ("Backlight disco mode") | 26 |
+| CONFIG_BLE_CONTINUOUS ("Bluetooth always on") | 13 | | CONFIG_SCREENSAVER ("name tag … after 30 seconds of inactivity") | 27 |
+| CONFIG_EVENT_COUNTER ("Enable counter events to be stored") | 14 | | | |
+
+The app has 26 `CONFIG_*` flags. Three are not placed yet: **LIGHT_HOLD** (probably the "hold/toggle" value of
+the light code in bits 7–9, "Set the LIGHT button behavior"), **LIGHT_CORRECT** ("Backlight color correction")
+and **EL_BT_SAFE_MODE**. The last two match bits 18 and 25, which firmware 00.01.11 never reads; the colour
+correction flag in the firmware (`0x2000215d`) is only ever cleared.
+
+Other facts from the app:
+- Weather "d" view = **humidity % (day average)**; "P" = precipitation % (day max); "F" = feels-like (day max).
+  The app asks Open-Meteo for `temperature_2m_max/min, apparent_temperature_max,
+  precipitation_probability_max, weather_code, uv_index_max` daily and `relative_humidity_2m` hourly.
+- `+0xea` (last u16 of `0x23`) is the **lunitidal interval** for the **Tide** mode of the Sun, Moon & Tide face
+  ("Settings > Time > Location & Tide"); the watch estimates the tides itself. The app gets tide data from
+  worldtides.info.
+- The app syncs in the background every few hours on Android (activity records, health services, weather).
+
 ## Still open
 
-- The "d" weather view; settings bits 3, 21, 27 (and the app's names for 19 and 22); what the "PC" number screen (`0x29`) is for in
-  the official app.
+- Exact bits of the app flags LIGHT_HOLD, LIGHT_CORRECT and EL_BT_SAFE_MODE; what the "PC" number screen
+  (`0x29`) is for in the official app.
 - World Time reading +6:00 on a watch in NL.
 - Forge: this firmware has no Forge service; nothing to analyse until Ollee ships one.

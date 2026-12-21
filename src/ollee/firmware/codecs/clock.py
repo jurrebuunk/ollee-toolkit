@@ -3,8 +3,8 @@
 Layout (FreeOllee-Faces, on-device verified, all little-endian, 20 bytes):
 u32 unix seconds, i32 utc_offset seconds, i32 lat x 1000, i32 lon x 1000, u16 0x0003, u16 0xFFFF.
 Firmware 00.01.11 (0x0800d244): the u16 0x0003 is milliseconds added to the RTC; the
-u16 0xFFFF goes to config +0xea, a minutes offset the Sun & Moon face applies when it
-is not FFFF (0x080214f0). The RTC runs on local time (unix + offset).
+u16 0xFFFF goes to config +0xea, the lunitidal interval in minutes for the Tide mode (the
+official app's "Settings > Time > Location & Tide"); FFFF = not set. The RTC runs on local time (unix + offset).
 0x24 reads the clock back (watch time + stored offset), see decode_clock.
 """
 
@@ -19,20 +19,21 @@ from ._bytes import Decoded, too_short
 TRAILER_FLAG, TRAILER_WORD = 0x0003, 0xFFFF
 
 
-MAX_SUNMOON_OFFSET_MIN = 24 * 60 - 1
+MAX_TIDE_INTERVAL_MIN = 24 * 60 - 1
 
 
 def encode_clock(epoch_s: int, utc_offset_s: int, lat: float, lon: float,
-                 sunmoon_offset_min: int | None = None) -> bytes:
-    """``sunmoon_offset_min``: shift the Sun & Moon face's times by this many minutes (config +0xea,
-    applied by 0x080214f0); None sends FFFF = no shift. -1 is that same sentinel, so it can't be used."""
-    if sunmoon_offset_min is None:
+                 tide_interval_min: int | None = None) -> bytes:
+    """``tide_interval_min``: the lunitidal interval in minutes for the Tide mode of the Sun, Moon & Tide
+    face (config +0xea; 0x080214f0 estimates the next high/low tides from it). None sends FFFF = not set
+    (the face shows "sync"); -1 is that same sentinel, so it can't be used."""
+    if tide_interval_min is None:
         word = TRAILER_WORD
     else:
-        if not -MAX_SUNMOON_OFFSET_MIN <= sunmoon_offset_min <= MAX_SUNMOON_OFFSET_MIN or sunmoon_offset_min == -1:
-            raise ValueError(f"sun/moon offset must be -{MAX_SUNMOON_OFFSET_MIN}..{MAX_SUNMOON_OFFSET_MIN} minutes "
+        if not -MAX_TIDE_INTERVAL_MIN <= tide_interval_min <= MAX_TIDE_INTERVAL_MIN or tide_interval_min == -1:
+            raise ValueError(f"tide interval must be -{MAX_TIDE_INTERVAL_MIN}..{MAX_TIDE_INTERVAL_MIN} minutes "
                              "(not -1, which means 'none')")
-        word = sunmoon_offset_min & 0xFFFF
+        word = tide_interval_min & 0xFFFF
     if not (-90 <= lat <= 90 and -180 <= lon <= 180):
         raise ValueError("latitude must be -90..90 and longitude -180..180")
     if abs(utc_offset_s) > 18 * 3600:

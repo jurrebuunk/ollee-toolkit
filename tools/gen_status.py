@@ -62,11 +62,11 @@ def command_items() -> list[tuple[str, str, str]]:
     return out
 
 
-BIT_LABELS = {0: "motion", 1: "auto return", 2: "temp log", 3: "motion opt", 4: "mute", 5: "goal sound",
-              6: "auto-sleep", 7: "light 1/3", 8: "light 2/3", 9: "light 3/3", 10: "HR setting",
-              11: "face anim", 12: "go to clock", 13: "BLE on", 14: "counter log", 15: "stopwatch log",
-              16: "lift light", 17: "sync beep", 19: "step correct", 20: "flash alarm", 21: "motion opt",
-              22: "double flick", 23: "alarm motion", 24: "night mode", 26: "random colour", 27: "clock flag"}
+BIT_LABELS = {0: "motion", 1: "face timeout", 2: "temp log", 3: "gestures", 4: "mute", 5: "goal chime",
+              6: "auto-sleep", 7: "light 1/3", 8: "light 2/3", 9: "light 3/3", 10: "HR tilt",
+              11: "face anim", 12: "hold for home", 13: "BLE on", 14: "counter log", 15: "stopwatch log",
+              16: "tilt light", 17: "BT chime", 19: "step accuracy", 20: "alarm light", 21: "BT triple tap",
+              22: "fav glance", 23: "flip snooze", 24: "night mode", 26: "disco light", 27: "screensaver"}
 
 
 def bit_items() -> list[tuple[str, str, str]]:

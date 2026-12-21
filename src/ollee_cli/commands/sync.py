@@ -27,13 +27,14 @@ async def cmd_sync(args) -> int:
     if args.save_location:
         cfg["location"] = [lat, lon]
         save_config(cfg)
-    # the sun/moon offset is sent with every sync, so it is remembered like the location
-    if args.sunmoon_offset is not None:
-        cfg["sunmoon_offset_min"] = None if args.sunmoon_offset.lower() == "none" else int(args.sunmoon_offset)
+    # the tide interval is sent with every sync, so it is remembered like the location
+    if args.tide_interval is not None:
+        cfg["tide_interval_min"] = None if args.tide_interval.lower() == "none" else int(args.tide_interval)
+        cfg.pop("sunmoon_offset_min", None)
         if not args.dry_run:
             save_config(cfg)
-    sunmoon = cfg.get("sunmoon_offset_min")
-    payload = clock.encode_clock(int(time.time()), local_utc_offset(), lat, lon, sunmoon)  # validates first
+    tide = cfg.get("tide_interval_min", cfg.get("sunmoon_offset_min"))  # pre-0.9 key
+    payload = clock.encode_clock(int(time.time()), local_utc_offset(), lat, lon, tide)  # validates first
     if args.dry_run:
         emit_write(args, {"clock": {"dry_run": True, "target": "0x23", "would_send": payload.hex(" ")}})
         return EXIT_OK
@@ -47,10 +48,10 @@ async def cmd_sync(args) -> int:
         if args.all:
             res = await ollee.ops.sync_all(w, lat=lat, lon=lon, forecast=forecast,
                                            history_path=data_dir() / "steps.csv", badge=args.badge,
-                                           normal_labels=cfg.get("weekday_labels"), sunmoon_offset_min=sunmoon)
+                                           normal_labels=cfg.get("weekday_labels"), tide_interval_min=tide)
         else:
             res = await ollee.ops.sync(w, lat=lat, lon=lon, badge=args.badge,
-                                       normal_labels=cfg.get("weekday_labels"), sunmoon_offset_min=sunmoon)
+                                       normal_labels=cfg.get("weekday_labels"), tide_interval_min=tide)
     if notes:
         res["notes"] = notes
     emit_write(args, res)
@@ -76,8 +77,8 @@ def register(sub, common) -> None:
     s.add_argument("--lon", type=float)
     s.add_argument("--save-location", action="store_true", help="remember --lat/--lon for next time")
     s.add_argument("--badge", type=int, metavar="N", help="also set the notification badge (0 clears)")
-    s.add_argument("--sunmoon-offset", metavar="MIN|none",
-                   help="shift the Sun & Moon face's times by MIN minutes (remembered; none = no shift)")
+    s.add_argument("--tide-interval", "--tide-offset", dest="tide_interval", metavar="MIN|none",
+                   help="lunitidal interval for the Tide mode, in minutes (remembered; none = not set)")
     s.add_argument("--all", action="store_true",
                    help="also send the Open-Meteo forecast (only lat/lon is sent) and save the history to CSV "
                         "(nothing is deleted)")

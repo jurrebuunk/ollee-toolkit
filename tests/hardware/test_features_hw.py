@@ -156,8 +156,8 @@ async def test_new_named_bits_round_trip(watch):
     from ollee.firmware.codecs import config as cfg
     orig = await watch.read_payload("config")
     cur = cfg.decode_config(orig)
-    new = ["auto_return", "heart_rate_auto", "face_animation", "timeout_to_clock", "counter_log", "stopwatch_log",
-           "sync_beep", "step_correction", "double_flick", "alarm_motion"]
+    new = ["auto_return", "heart_rate_tilt", "face_animation", "hold_for_home", "counter_log", "stopwatch_log",
+           "bluetooth_chime", "step_accuracy", "favorite_glance", "flip_snooze", "gestures", "bluetooth_tap", "screensaver"]
     r = await watch.settings.set(named={n: not cur[n] for n in new})
     assert r["verified"] is True and all(r["after"][n] is (not cur[n]) for n in new)
     assert (await watch.write_verified(T("set_config"), orig))["verified"] is True

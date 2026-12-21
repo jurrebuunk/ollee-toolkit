@@ -12,8 +12,7 @@
 # Shown under the completion bar: the biggest things between now and 100%.
 gaps = [
   "Forge (goal 2) needs firmware Ollee hasn't shipped",
-  "settings bits 3, 21, 27 unnamed",
-  "weather 'd' view unconfirmed",
+  "bit positions of the app flags LIGHT_HOLD / LIGHT_CORRECT / EL_BT_SAFE_MODE (bits 7-9, 18, 25)",
   "only hardware 01.05.00 tested",
 ]
 
@@ -38,7 +37,7 @@ items = [
   { name = "bedtime", state = "done" },
   { name = "weather", state = "done" },
   { name = "weather extra", state = "none" },
-  { name = "sun/moon offset", state = "done" },
+  { name = "tide interval", state = "done", note = "+0xea lunitidal interval for the Tide mode" },
   { name = "faces table", state = "done" },
   { name = "timer slots", state = "partial" },
   { name = "databank record", state = "done" },
@@ -66,7 +65,7 @@ items = [
   { name = "11 sun & moon", state = "done" },
   { name = "12 poker", state = "none" },
   { name = "13 multi-alarm", state = "done" },
-  { name = "14 weather", state = "partial" },
+  { name = "14 weather", state = "done" },
   { name = "15 databank", state = "done" },
 ]
 
