@@ -329,3 +329,11 @@ def test_cli_sync_all_plain_text(capsys, monkeypatch):
     monkeypatch.setattr("ollee.extras.open_meteo.fetch_open_meteo", lambda lat, lon: [])
     assert main(["sync", "--lat", "52.0", "--lon", "6.3", "--all", "--fake"]) == 0
     assert "clock:" in capsys.readouterr().out
+
+
+def test_cli_alarm_off_clears_days_and_on_restores_them(capsys):
+    code, out = run(capsys, "alarm", "off")  # every fake run starts from the sample alarm
+    prev = out["alarm"]["previous_days"]
+    assert code == 0 and out["alarm"]["after"]["days"] == [] and prev
+    code, out = run(capsys, "alarm", "on")
+    assert code == 0 and out["alarm"]["after"]["days"] == prev  # remembered in config.json

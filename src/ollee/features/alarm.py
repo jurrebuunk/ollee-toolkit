@@ -26,6 +26,22 @@ class Alarm(Feature):
         return await self._send("set_alarm", payload, dry_run=dry_run)
 
 
+    async def turn_off(self, *, dry_run: bool = False) -> dict[str, Any]:
+        """Really stop the alarm: the watch rings on its days and ignores the on/off byte (quirk
+        alarm_reads_rings_today, confirmed on the watch 2026-12-21), so this clears the days.
+        Returns the days it had as ``previous_days`` so a caller can turn it back on."""
+        cur = alarm.decode_alarm(await self._raw("alarm"))
+        res = await self.set(enabled=False, days=[], dry_run=dry_run)
+        res["previous_days"] = cur.get("days", [])
+        return res
+
+    async def turn_on(self, days: list[str], *, dry_run: bool = False) -> dict[str, Any]:
+        """Set the days the alarm rings on (an empty list would keep it silent)."""
+        if not days:
+            raise ValueError("give the days to ring on (e.g. weekdays)")
+        return await self.set(enabled=True, days=days, dry_run=dry_run)
+
+
 class MultiAlarm(Feature):
     async def get(self) -> list[dict[str, Any]]:
         return (await self._read("alarm")).get("multi_alarm", [])

@@ -77,7 +77,7 @@ SETTINGS = {
     "mute": (4, "silence button beeps (alarms still sound)", False),
     "goal_sound": (5, "play a sound when the daily step goal is reached", False),
     "heart_rate_auto": (10, "Heart Rate face uses its 5/10/20/30 setting and the wrist gesture", True),
-    "face_animation": (11, "scrolling animation when switching faces", True),
+    "face_animation": (11, "scrolling animation when switching faces", False),
     "timeout_to_clock": (12, "go back to the clock face (with a beep) on the timeout event", True),
     "counter_log": (14, "Counter face: save the count to the history when clearing it", True),
     "stopwatch_log": (15, "Stopwatch: save the time to the history", True),

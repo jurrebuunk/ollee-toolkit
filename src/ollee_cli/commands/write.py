@@ -120,10 +120,30 @@ async def cmd_alarm(args) -> int:
     }
     if all(v is None for v in changes.values()) and not args.test:
         raise CliError("nothing to change (see `ollee alarm --help`)", EXIT_USAGE)
+    # The watch ignores the on/off byte and rings on the alarm's days (quirk alarm_reads_rings_today):
+    # `off` clears the days and remembers them, `on` puts them back (or uses --days).
+    cfg = load_config()
+    state = changes.pop("enabled")
     async with connect(args) as w:
         results = {}
-        if any(v is not None for v in changes.values()):
-            results["alarm"] = await w.alarm.set(**changes, dry_run=dry(args))
+        if state is False:
+            if changes["days"] is not None:
+                raise CliError("`alarm off` clears the days; don't combine it with --days", EXIT_USAGE)
+            rest = {k: v for k, v in changes.items() if v is not None}
+            if rest:
+                await w.alarm.set(**rest, dry_run=dry(args))
+            res = await w.alarm.turn_off(dry_run=dry(args))
+            if res["previous_days"] and not args.dry_run:
+                cfg["alarm_days"] = res["previous_days"]
+                save_config(cfg)
+            results["alarm"] = res
+        else:
+            if state is True and changes["days"] is None:
+                changes["days"] = cfg.get("alarm_days") or list(alarm.WEEKDAY_NAMES)
+            if state is not None:
+                changes["enabled"] = state
+            if any(v is not None for v in changes.values()):
+                results["alarm"] = await w.alarm.set(**changes, dry_run=dry(args))
         if args.test:  # quirk play_now_ignores_settings: settings first, then a play-only write
             results["test"] = await w.alarm.test(dry_run=dry(args))
     emit_write(args, results)
@@ -251,7 +271,8 @@ def register(sub, common) -> None:
 
     s = sub.add_parser("alarm", parents=[common], help="change the daily alarm / hourly chime")
     s.add_argument("state", nargs="?", metavar="on|off",
-                   help="the alarm's on/off byte; the watch rings on its --days (use --days none to be sure)")
+                   help="off clears the alarm's days (the watch rings on its days only) and remembers them; "
+                        "on puts them back (or uses --days)")
     s.add_argument("--time", metavar="HH:MM")
     s.add_argument("--days", metavar="DAYS", help="mon,wed,fri | daily | weekdays | weekends | none")
     s.add_argument("--snooze", metavar="on|off")

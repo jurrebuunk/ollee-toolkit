@@ -20,7 +20,7 @@ Confirmed: **lib** = tested against captured frames only · **watch** = tested o
 | Works on hardware 01.04.00 / 02.02.00 (same handlers as 01.05.00) | 🟡 firmware-identical, untested on a watch | every command | – | firmware | 5 |
 | Backup of all settings | ✅ (not in app) | `ollee backup` | all reads | watch 01.05.0000.01.11 | 1 |
 | Sync time + timezone + location | ✅ (read back via 0x24) | `ollee sync [--lat --lon --save-location] [--badge N]` | `0x23` | watch 01.05.0000.01.11 | 2 |
-| Set alarm, days, chime hours, snooze, tone, test tone | ✅ incl. `--test` (plays the tone) | `ollee alarm [on\|off] --time --days --chime --chime-hours --snooze --tone --test` | `0x25` | watch 01.05.0000.01.11 | 2 |
+| Set alarm, days, chime hours, snooze, tone, test tone (off = no days; the watch has no real on/off) | ✅ incl. `--test` (plays the tone) | `ollee alarm [on\|off] --time --days --chime --chime-hours --snooze --tone --test` | `0x25` | watch 01.05.0000.01.11 | 2 |
 | Quick timer, 10 interval slots, start | ✅ incl. `--start` (read-back status byte 00 → 02 when running); always sets all 10 slots | `ollee timer --quick --slots --start` | `0x26` | watch 01.05.0000.01.11 | 2 |
 | World time offset (keeps labels) | ✅ | `ollee worldtime +9` | `0x34` | watch 01.05.0000.01.11 | 2 |
 | Show / hide / order faces, favorite | ✅ | `ollee faces --show --hide --order --favorite` | `0x36` | watch 01.05.0000.01.11 | 2 |
@@ -49,7 +49,7 @@ Confirmed: **lib** = tested against captured frames only · **watch** = tested o
 | Backlight dimming 0–8 | ✅ | `ollee settings --dim N` | `0x33` byte 12 | lib | 4 |
 | Backlight live preview / save + show | ✅ | `ollee backlight RRGGBB [--dim] [--save]` | `0x22` | watch 01.05.0000.01.11 (preview) | 4 |
 | "BLE always on" toggle | ✅ bit 13 (firmware switches the advertising mode) | `ollee settings --ble-always-on on\|off` | `0x33` bit 13 | firmware | 4 |
-| Mute, lift-to-light, night mode, flash on alarm, random backlight, motion sensor | ✅ named from the firmware (write path tested; effects not yet checked by eye) | `ollee settings --mute/--lift-to-light/--night-mode/--flash-on-alarm/--random-backlight/--motion-sensor on\|off` | `0x33` bits 4, 16, 24, 20, 26, 0 | firmware | 6 |
+| Mute, lift-to-light, night mode, flash on alarm, random backlight, motion sensor | ✅ named from the firmware; effects confirmed on the watch | `ollee settings --mute/--lift-to-light/--night-mode/--flash-on-alarm/--random-backlight/--motion-sensor on\|off` | `0x33` bits 4, 16, 24, 20, 26, 0 | firmware | 6 |
 | Bedtime (motion sensor off at an hour until a button press) | ✅ | `ollee settings --bedtime HOUR\|off` | `0x33` byte 14 | firmware | 6 |
 | Watch screen: "hello" greeting, show a number, back to clock | ✅ (not in app) | `ollee screen hello\|number N\|clock` | `0x29` | watch 01.05.0000.01.11 | 6 |
 | Other settings (gesture options, light timing, clock-face options…) | 🟡 effects mapped in FINDINGS.md; raw bits writable | `ollee settings --bit N=on\|off --yes-i-know` | `0x33` bits, bytes 13–14 | lib | later |

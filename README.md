@@ -80,7 +80,7 @@ handlers; tested on 01.05.00). Other firmware: reads work, writes are refused un
 
 39 implemented · 2 partial · 3 open · 6 unused
 
-![Official app features](docs/status/official-app-features.svg?v=dc373377)
+![Official app features](docs/status/official-app-features.svg?v=4d35cb7c)
 
 <a id="forge-support"></a>
 #### Forge support (goal 2) · 20%
