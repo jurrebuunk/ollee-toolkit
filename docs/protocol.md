@@ -121,4 +121,5 @@ Face IDs: `05` alarm, `06` world time, `07` stopwatch, `08` set clock, `09` time
 
 - The world-time offset and weekday labels share `0x34`. Always read `0x35` first and keep
   the offset when writing labels (FreeOllee-Faces issue #34 reset World Time to +9:00).
-- `0x33` must be read-modify-write; unknown bytes hold DND, gestures, pedometer, backlight.
+- `0x33` must be read-modify-write: one write carries every settings bit plus auto-sleep, backlight,
+  clock format and bedtime (layout in FINDINGS.md, "Settings mask").

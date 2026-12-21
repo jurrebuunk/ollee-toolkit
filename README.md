@@ -6,6 +6,9 @@ Built from the community protocol work and a static analysis of the firmware ima
 in the official app (`docs/FINDINGS.md`). Firmware updates stay in the official app; this package
 never writes firmware.
 
+> **Beta** ([v0.8.0b1](https://github.com/jurrebuunk/ollee-toolkit/releases)): it works and every write is
+> verified on a real watch, but the API, CLI flags and `--json` output may still change before 1.0.
+
 - Commands: **[docs/protocol.md](docs/protocol.md)** (all 29, generated from the code)
 - Quirks and their workarounds: **[docs/QUIRKS.md](docs/QUIRKS.md)**
 - Coverage vs the official app: **[docs/FEATURES.md](docs/FEATURES.md)**
@@ -114,12 +117,37 @@ from [`docs/status.toml`](docs/status.toml). Change those, then run `python tool
 
 ## Install
 
-Needs Python 3.10+ and, for Bluetooth, BlueZ (any normal Linux desktop has it).
+**Nix (NixOS or any flake setup)**
 
 ```sh
-python -m venv ~/.venvs/ollee && . ~/.venvs/ollee/bin/activate
-pip install './ollee-toolkit[ble]'   # [ble] = Bluetooth (bleak); without it: offline codecs + fake watch only
-ollee --version
+nix run github:jurrebuunk/ollee-toolkit -- status      # try it
+nix profile install github:jurrebuunk/ollee-toolkit    # install the `ollee` command
+```
+
+In a NixOS configuration:
+
+```nix
+{
+  inputs.ollee.url = "github:jurrebuunk/ollee-toolkit";
+  outputs = { nixpkgs, ollee, ... }: {
+    nixosConfigurations.myhost = nixpkgs.lib.nixosSystem {
+      modules = [
+        { nixpkgs.overlays = [ ollee.overlays.default ]; }
+        ({ pkgs, ... }: { environment.systemPackages = [ pkgs.ollee ]; })  # python3Packages.ollee = the library
+      ];
+    };
+  };
+}
+```
+
+Bluetooth needs BlueZ (`hardware.bluetooth.enable = true;`).
+
+**Without Nix:** Python 3.10+ and BlueZ. The package is not on PyPI; install a
+[release](https://github.com/jurrebuunk/ollee-toolkit/releases) wheel or a checkout:
+
+```sh
+pip install 'ollee[ble] @ https://github.com/jurrebuunk/ollee-toolkit/releases/download/v0.8.0b1/ollee-0.8.0b1-py3-none-any.whl'
+pip install './ollee-toolkit[ble]'      # from a checkout; without [ble]: offline codecs + fake watch only
 ```
 
 ## First run
@@ -128,12 +156,13 @@ ollee --version
 ollee status --fake        # try everything without a watch
 ollee scan --save          # waits up to 30 s; the watch advertises in short bursts
 ollee status               # firmware + battery
-ollee get                  # every readable register
-ollee backup               # writes ollee-backup-<date>.json
+ollee backup               # JSON snapshot of every readable register
+ollee sync --lat 52.37 --lon 4.90 --save-location --all
 ```
 
-The official app may hold the watch's only connection. Close it (or turn off Bluetooth on
-the phone) before connecting from Linux.
+The official app may hold the watch's only connection: close it (or turn off the phone's Bluetooth)
+before connecting from Linux. A connect takes about 20 s; do several things at once with `sync --all`
+or `ollee batch`.
 
 ## CLI
 
@@ -147,22 +176,22 @@ the phone) before connecting from Linux.
 | `ollee get [REG…] [--list] [--raw]` | read registers (`version clock alarm timer nametag activity face_settings config weekdays faces databank …`) |
 | `ollee backup [-o FILE\|-]` | JSON snapshot of all readable registers |
 | `ollee nametag TEXT` | name tag, ≤ 6 chars |
-| `ollee settings [--autosleep on\|off] [--autosleep-seconds N] [--backlight RRGGBB] [--dim 0-8] [--mute/--lift-to-light/--night-mode/--flash-on-alarm/--random-backlight/--motion-sensor/--goal-sound/--temperature-log/--ble-always-on on\|off] [--clock-format 12h\|24h\|watch] [--bedtime HOUR\|off] [--bit N=on\|off --yes-i-know]` | settings (read-modify-write) |
+| `ollee settings [--<setting> on\|off …] [--backlight RRGGBB] [--dim 0-8] [--clock-format 12h\|24h\|watch] [--bedtime HOUR\|off] [--autosleep-seconds N]` | settings, read-modify-write; `ollee settings --help` lists all (mute, lift-to-light, night-mode, double-flick, …) |
 | `ollee worldtime OFFSET` | World Time face, e.g. `+9`, `-5:30` |
 | `ollee weekdays [L1 … L7]` | weekday labels (none = MO … SU) |
 | `ollee badge N` | notification count in the weekday cells, `0` clears |
-| `ollee alarm [on\|off] [--time HH:MM] [--days …] [--chime on\|off] [--chime-hours 6-19] [--snooze …] [--tone N] [--test]` | daily alarm and hourly chime |
+| `ollee alarm [on\|off] [--time HH:MM] [--days …] [--chime on\|off] [--chime-hours 6-19] [--snooze …] [--tone N] [--test]` | daily alarm and hourly chime (it rings on its `--days`; `--days none` turns it off for sure) |
 | `ollee multialarm [SLOT [on\|off\|once] [--time HH:MM] [--sound 0-14]]` | Multi-Alarm face, 5 slots: on = every day, once = rings once (no slot = show) |
 | `ollee databank [SLOT TEXT] [--icon 0-5] [--clear]` | Databank face, 10 × 20 chars (no slot = show) |
 | `ollee weather --day DATE,high=,low=,cond=,… \| --file JSON \| --fetch [--lat --lon] \| --clear` | 5-day forecast for the Weather face (`--fetch` uses Open-Meteo) |
 | `ollee facesettings [--step-goal STEPS] [--heart-rate 5\|10\|20\|30]` | daily step goal, Heart Rate face setting |
 | `ollee backlight RRGGBB [--dim 0-8] [--save]` | light the backlight in a colour now (preview unless `--save`) |
-| `ollee timer [--quick 5:00] [--slots 1:00,0:30,…] [--start save\|single\|interval]` | timer; always writes all 10 slots |
+| `ollee timer [--quick 5:00] [--slots 1:00,0:30,…\|none] [--start save\|single\|interval]` | timer; keeps the slots it last wrote |
 | `ollee faces [--show F,…] [--hide F,…] [--order F,…] [--favorite F\|none]` | faces |
 | `ollee button light\|clock\|nametag\|alarm\|steps` | remote action (named presses) |
 | `ollee press alarm\|mode\|light [click\|down\|up\|hold]` | press any button remotely |
 | `ollee screen hello\|number N\|clock` | "hello" greeting with chime, show a number, or the clock face |
-| `ollee sync [--lat X --lon Y [--save-location]] [--badge N]` | clock + timezone + location in one go |
+| `ollee sync [--lat X --lon Y [--save-location]] [--badge N] [--sunmoon-offset MIN\|none] [--all]` | clock + timezone + location in one go; `--all` also sends the Open-Meteo forecast and saves the history |
 | `ollee restore FILE [--only REGS] [--dry-run]` | write back what differs from a backup |
 | `ollee batch [FILE\|-] [--keep-going]` | several commands over ONE connection |
 | `ollee gatt` | list the watch's Bluetooth services (spot Forge support) |
@@ -191,80 +220,36 @@ import ollee
 
 async def main():
     async with ollee.connect("00:80:E1:XX:XX:XX") as w:   # reads the version, picks the firmware rules
-        print(w.firmware.describe())                       # {'firmware': '00.01.11', 'known': True, ...}
         print(await w.status())                            # battery, versions
-        await w.alarm.set(time="07:00", enabled=True)      # read-modify-write, read back, verified
-        await w.multialarm.set_slot(2, time="06:15", state="on")
+        await w.alarm.set(time="07:00", days=["Mon", "Tue", "Wed", "Thu", "Fri"])  # verified write
+        await w.multialarm.set_slot(2, time="06:15", state="once")
+        await w.settings.set(named={"mute": True, "lift_to_light": True})
         await w.databank.set(3, "Buy milk")
-        await w.weather.set([{"date": "2026-12-20", "high": 6, "low": 1, "condition": "rain"}])
         print(await w.alarm.set(time="06:30", dry_run=True))  # only shows what would be sent
         snapshot = await w.backup()
 
 asyncio.run(main())
 ```
 
-Feature accessors: `clock alarm multialarm timer settings backlight faces nametag face_settings
-button weekdays databank weather steps`. Lower level: `w.read(name)`, `w.write_command(name, payload)`,
-`w.request(target, payload)`. `ollee.Watch(ollee.FakeLink())` is a fake watch for tests; any object
-with `connect/disconnect/write/on_notify` works as a link.
-
-### Layout
-
-```
-src/ollee/
-  protocol.py     frames, CRC, chunks (same on every firmware)
-  transport/      BleakLink (Bluetooth), FakeLink
-  firmware/       per-version knowledge, one flat table each:
-    commands.py   all commands, each with since/until firmware
-    quirks.py     behaviour that needs workarounds, each with since/until
-    codecs/       byte layouts per feature (every version of a format side by side)
-    samples/      real payloads per verified firmware (tests + fake watch)
-    resolver.py   version -> the commands and quirks that apply
-  session.py      request/reply, safety guard, firmware detection
-  watch.py        Watch = session + features/ (the API above)
-  ops.py          multi-step jobs: sync, restore, auto-backup
-  extras/         not protocol: Open-Meteo weather, step CSV
-src/ollee_cli/    the `ollee` command (only calls the library)
-tools/            gen_docs.py, compare_firmware.py, file_quirk_issues.py
-```
-
-### Adding a firmware version
-
-1. Get the new image from the official APK (`assets/flutter_assets/assets/firmware/`) and run
-   `python tools/compare_firmware.py OLD.bin NEW.bin` (needs `pip install '.[re]'`). It lists the
-   command handlers that changed.
-2. For each changed command: set `until="<new>"` on its entry in `firmware/commands.py`, add a new
-   entry with `since="<new>"`, and put the new codec functions next to the old ones in `codecs/`.
-   Same for quirks in `firmware/quirks.py`. Unchanged commands need nothing.
-3. Add `firmware/samples/fw_XX_XX_XX.py` with payloads read from a watch on that firmware and list
-   it in `samples/__init__.py` (this marks the version verified, which enables writes).
-4. `pytest` (round-trips every sample), `pytest tests/hardware --hw`, `python tools/gen_docs.py`.
-
-## Development
-
-```sh
-pip install -e '.[dev]' && pytest     # core, firmware tables, CLI against the fake watch
-python tools/gen_docs.py              # after changing commands.py or quirks.py (a test checks this)
-```
-
-## License
-
-GPL-3.0-or-later (derived from FreeOllee-Faces). Not affiliated with Ollee Technologies Inc.
-
-## Tests
-
-```sh
-pytest                              # fast: protocol + fake watch, no Bluetooth
-pytest tests/hardware --hw -v -s    # real watch over one connection; every change is restored (~2 min)
-```
+Feature accessors: `clock alarm multialarm timer settings backlight faces nametag face_settings button
+screen weekdays databank weather steps`. Lower level: `w.read(name)`, `w.write_command(name, payload)`,
+`w.request(target, payload)`. `ollee.Watch(ollee.FakeLink())` is a fake watch for tests.
 
 ## Writes are safe by default
 
 - Every write command takes `--dry-run`. Shared registers are read-modify-write.
-- The first write of a run saves a full backup to `~/.local/state/ollee/backups/` (skip with `--no-backup`).
-- After a write the register is read back and compared. Settings (`0x33`) are saved by the watch about
-  0.5 s after the write, so their read-back waits up to 3 s for it (see `docs/QUIRKS.md`).
-- `0x20` (factory reset / hang / erase) and `0x21` (bootloader) are always refused. The step-history delete only runs from `steps --clear`, after the CSV
-  has been written and checked.
-- Connecting takes about 20 s (the watch advertises about every 8 s); requests take about 100 ms. Use `batch` or `sync` to do
-  several things in one connection.
+- The first write of a run saves a full backup to `~/.local/state/ollee/backups/` (skip with `--no-backup`);
+  `ollee restore FILE` writes back what differs.
+- Every write is read back and compared (see [docs/QUIRKS.md](docs/QUIRKS.md) for the few exceptions).
+- `0x20` (factory reset) and `0x21` (bootloader) are always refused. The history is only deleted by
+  `steps --clear`, after it is saved to CSV and checked.
+- On a firmware this toolkit hasn't been verified with, writes are refused unless `--force-firmware`.
+
+## Development
+
+See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): `nix develop`, tests, code layout, adding features and
+firmware versions, the research workflow and releasing. Changes per version: [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+GPL-3.0-or-later (derived from FreeOllee-Faces). Not affiliated with Ollee Technologies Inc.

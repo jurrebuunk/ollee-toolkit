@@ -9,3 +9,5 @@ ollee-backup-*.json
 
 # local reverse-engineering workspace (firmware images, Ghidra project, dumps)
 research/
+result
+result-*

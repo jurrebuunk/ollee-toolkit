@@ -1,0 +1,57 @@
+# Changelog
+
+All versions target Ollee Watch firmware **00.01.11** (tested on hardware 01.05.00).
+Until 1.0 the Python API, CLI flags and `--json` output may change between versions.
+
+## Unreleased
+
+- Nix flake: `packages.default` (the `ollee` command), `overlays.default` (`pkgs.ollee`,
+  `python3Packages.ollee`) and a dev shell; checks run the offline tests.
+- GitHub Actions CI: offline tests on Python 3.10 and 3.12, plus the Nix build.
+- Documentation cleanup: `docs/DEVELOPMENT.md` replaces `docs/HANDOFF.md`; the README is for users only.
+- Fake watch answers the version read in the real layout.
+
+## 0.8.0b1 — 2026-12-21 (first pre-release)
+
+- Every understood settings bit is a `settings` flag, generated from `config.SETTINGS`; names inferred
+  from the firmware are marked experimental (`auto_return`, `face_animation`, `timeout_to_clock`,
+  `counter_log`, `stopwatch_log`, `sync_beep`, `step_correction`, `double_flick`, `alarm_motion`,
+  `heart_rate_auto`).
+- `sync --sunmoon-offset MIN|none` (remembered); `sync --all`: clock + Open-Meteo forecast + history to
+  CSV over one connection. The clock write is verified through `0x24`.
+- Quirk `alarm_reads_rings_today` (#11): byte 0 of the alarm read is "today is in the day mask", not the
+  on/off byte; read-back checks ignore it; `get alarm` adds `rings_today`.
+- README status overview: estimated completion, per-area bars and tile grids (`tools/gen_status.py`).
+
+## 0.7.0 — 2026-12-20
+
+- History queue decoded beyond steps: hourly temperature (1/100 °C), heart-rate measurements, Counter and
+  Stopwatch records; `steps --save` writes steps to `steps.csv` and the rest to `history.csv`; `--clear`
+  only after everything is on disk. Records also carry UTC times (#7).
+- Daily step goal (`facesettings --step-goal`), clock format, goal sound, temperature log settings;
+  `get connection_interval` (`0x39`, BLE interval in ms).
+- `ollee press` (any button event via `0x38`); `ollee button nametag` verified via a follow-up read (#2).
+- World Time +6:00 explained (factory default); `ollee timer` keeps the interval slots it last wrote (#4).
+
+## 0.6.0 — 2026-12-20
+
+- Settings bits mapped from the firmware; named: mute, lift-to-light, night mode, flash on alarm, random
+  backlight, motion sensor; `--bedtime`.
+- Multi-Alarm state 2 = once; `ollee screen hello|number|clock` (`0x29`).
+- Settings writes verified in the same connection (the watch saves them ~0.5 s later) (#1).
+
+## 0.5.0 — 2026-12-20
+
+- Restructure: per-firmware command and quirk tables with version ranges, firmware detection (unknown
+  firmware is read-only unless `--force-firmware`, exit code 5), `Watch` API with feature accessors,
+  `tools/` (doc generator, firmware comparison, quirk issue filer). CLI unchanged.
+
+## 0.4.0 — 2026-12-18
+
+- From the first firmware analysis: clock read, Multi-Alarm slots, Databank, Weather, Steps/Heart Rate
+  face settings, live backlight; `0x20` blocked; alarm writes no longer wipe the Multi-Alarm slots.
+
+## 0.3.0 and earlier — 2026-12-17/18
+
+- Protocol, read-only CLI, then writes (sync, alarm, timer, faces, name tag, settings, weekdays, badge,
+  remote buttons, step history), backup/restore, batch mode; all verified on a real watch.
