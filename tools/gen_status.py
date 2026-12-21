@@ -124,7 +124,7 @@ def feature_items() -> list[tuple[str, str, str]]:
         cells = [c.strip() for c in line.split("|")]
         if len(cells) < 4 or not cells[2] or cells[1] in ("Official app feature", "---") or cells[1].startswith("-"):
             continue
-        if "not in app" in cells[2]:
+        if "not in app" in cells[2] or cells[1].startswith("Forge"):  # Forge has its own (uncounted) section
             continue
         state = next((v for k, v in emoji.items() if cells[2].startswith(k)), None)
         if state:
