@@ -18,9 +18,8 @@ HARDWARE_TESTED = ["01.05.00"]
 
 
 def _version_payload(fw: str = "01.05.0000.01.11", mv: int = 2843) -> bytes:
-    body = b"\xde\xad\xbe\xef" + fw.encode()
-    body = body.ljust(34, b"\x00")
-    return body + mv.to_bytes(2, "big")
+    # same layout as the real reply: "DEADBEEF" + hw.fw string + "DEADBEEF" + 00 00 + BE battery mV
+    return b"DEADBEEF" + fw.encode() + b"DEADBEEF" + b"\x00\x00" + mv.to_bytes(2, "big")
 
 
 def _faces_payload() -> bytes:
