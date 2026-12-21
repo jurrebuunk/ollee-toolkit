@@ -50,4 +50,4 @@ ships Forge firmware. Supported now: firmware 00.01.11; other firmware is read-o
 - The official Android app is decompiled-readable: `research/app/` (libapp.so from the arm64 split APK,
   Flutter, not obfuscated; `strings.txt`). Its CONFIG_* flags and help texts name every setting
   (FINDINGS.md, "The official app"). Get a newer APK with apkeep `-o split_apk=true` into an existing dir.
-- Still open: bit positions of LIGHT_HOLD / LIGHT_CORRECT / EL_BT_SAFE_MODE; Forge.
+- Out of scope: app flags LIGHT_CORRECT / EL_BT_SAFE_MODE (bits 18/25, unread by this firmware). Open: Forge.

@@ -36,9 +36,9 @@ BIT_NOTES = {
     4: "mute: short sounds 0-4 (button beeps) are skipped; alarm sounds still play (0x0800c760)",
     5: "goal sound: play sound 2 when the daily step goal is reached (event 0x2d -> 0x0801c004)",
     6: "auto-sleep; cleared by the firmware when an alarm rings (0x08016cfc)",
-    7: "light timing, bit 0 of a 3-bit code (bits 7-9): 1 = 1 s, 2 = 2 s, 3 = 3 s, 4 = 5 s, 5 = 10 s (0x0801c9e4)",
-    8: "light timing, bit 1 of the bits 7-9 code",
-    9: "light timing, bit 2 of the bits 7-9 code",
+    7: "LIGHT button behaviour, bit 0 of the 3-bit code in bits 7-9 (see LIGHT_MODES)",
+    8: "LIGHT button behaviour, bit 1 of the bits 7-9 code",
+    9: "LIGHT button behaviour, bit 2 of the bits 7-9 code",
     10: "Heart Rate face uses its 5/10/20/30 setting (0x0801c5f8)",
     11: "face-change animation: arms the display's scrolling animation on every face switch (0x08024360)",
     12: "event 0x12 returns to the clock face from any other face (0x0801cd4c)",
@@ -50,10 +50,10 @@ BIT_NOTES = {
     19: "step correction: each sensor step counts x0.5188, remainder carried (0x0801bc28, double at 0x0801be30)",
     20: "flash the light while an alarm, timer or Multi-Alarm slot rings (0x0801b584)",
     21: "Bluetooth triple tap (app CONFIG_BLE_TAP): tap flag in the sensor config registers 0x6F-0x75 (0x080125ec)",
-    18: "no code reads it on 00.01.11 (one of the app flags LIGHT_CORRECT / EL_BT_SAFE_MODE / LIGHT_HOLD)",
+    18: "no code reads it on 00.01.11 (app flag LIGHT_CORRECT or EL_BT_SAFE_MODE)",
     22: "double wrist gesture on the clock face: first flick arms a timer, second calls 0x08014c60(1) "
         "(likely the Favorite Glance)",
-    25: "no code reads it on 00.01.11 (one of the app flags LIGHT_CORRECT / EL_BT_SAFE_MODE / LIGHT_HOLD)",
+    25: "no code reads it on 00.01.11 (app flag LIGHT_CORRECT or EL_BT_SAFE_MODE)",
     23: "alarm face: runs the motion-sensor handler while ringing (0x08015b70)",
     24: "night mode: after sunset mute button beeps, and lift-to-light works only then (0x0801cba0)",
     26: "random backlight colour each time the light turns on (hardware RNG, 0x0800ef68)",
@@ -100,7 +100,10 @@ NAMED_BITS = {name: bit for name, (bit, _, _) in SETTINGS.items()}
 BEDTIME_OFFSET = 14
 CLOCK_FORMAT_OFFSET = 13
 CLOCK_FORMATS = {0: "watch", 1: "12h", 2: "24h"}  # "watch" = switchable with the clock face's button
-LIGHT_SECONDS = {0: None, 1: 1, 2: 2, 3: 3, 4: 5, 5: 10, 6: 3}
+# LIGHT button behaviour, a 3-bit code in bits 7-9 (0x0801c9e4; press 0x0801c83c, release 0x0801c890).
+# The app's "Set the LIGHT button behavior": Hold only (CONFIG_LIGHT_HOLD), 1/2/3/5/10 seconds, toggle.
+LIGHT_SHIFT = 7
+LIGHT_MODES = {"hold": 0, "1": 1, "2": 2, "3": 3, "5": 4, "10": 5, "toggle": 6}
 
 
 def decode_config(p: bytes) -> Decoded:
@@ -116,9 +119,8 @@ def decode_config(p: bytes) -> Decoded:
         out["backlight_rgb"] = f"#{p[b + 1]:02x}{p[b + 2]:02x}{p[b + 3]:02x}"
     out["bits_set"] = [i for i in range(32) if mask >> i & 1]
     out.update({name: bool(mask >> bit & 1) ^ (name in INVERTED) for name, bit in NAMED_BITS.items()})
-    code = mask >> 7 & 7
-    out["light_code"] = code
-    out["light_seconds"] = LIGHT_SECONDS.get(code)
+    code = mask >> LIGHT_SHIFT & 7
+    out["light"] = {v: k for k, v in LIGHT_MODES.items()}.get(code, "2")  # 7 = firmware default, 2 s
     if len(p) > CLOCK_FORMAT_OFFSET:
         out["clock_format"] = CLOCK_FORMATS.get(p[CLOCK_FORMAT_OFFSET], "watch")
     if len(p) > DIM_OFFSET:
@@ -148,6 +150,7 @@ def apply_config(
     bits: dict[int, bool] | None = None,
     bedtime_hour: int | str | None = None,
     clock_format: str | None = None,
+    light: str | None = None,
 ) -> bytes:
     """Read-modify-write: change only the named fields, keep every other byte."""
     if len(raw) < 8:
@@ -168,6 +171,11 @@ def apply_config(
         if len(out) <= DIM_OFFSET:
             raise ValueError("this firmware's config has no backlight dim byte")
         out[DIM_OFFSET] = dim
+    if light is not None:
+        if light not in LIGHT_MODES:
+            raise ValueError(f"light must be one of {list(LIGHT_MODES)} (seconds, hold or toggle)")
+        mask = be(out[0:4]) & ~(7 << LIGHT_SHIFT) | LIGHT_MODES[light] << LIGHT_SHIFT
+        out[0:4] = mask.to_bytes(4, "big")
     if clock_format is not None:
         codes = {v: k for k, v in CLOCK_FORMATS.items()}
         if clock_format not in codes:

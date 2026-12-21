@@ -91,7 +91,7 @@ API/CLI (`settings --mute …`), the rest are notes only.
 | 4 | `0x0800d114` → `0x0800d0e8` | **mute**: the sound player `0x0800c760` skips sounds 0–4 (button beeps); alarm sounds (5+) still play |
 | 5 | `0x0801c004` | **goal_sound**: event 0x2d (daily step goal reached, fired once by `0x0801bc28`) plays sound 2 |
 | 6 | `0x08016894`, `0x08016cfc` | auto-sleep; `0x08016cfc` *clears* it when an alarm rings (called with 0x23 from the alarm and Multi-Alarm ring code) |
-| 7–9 | `0x0801c9e4` | 3-bit light timing code: 1 = 1 s, 2 = 2 s, 3 = 3 s, 4 = 5 s, 5 = 10 s, 6 = 3 s + hold mode, 0 = off (2 s default); used by `0x0801c83c` |
+| 7–9 | `0x0801c9e4`, press `0x0801c83c`, release `0x0801c890` | **LIGHT button** (`--light`), a 3-bit code: 0 = hold only (light while held, app CONFIG_LIGHT_HOLD), 1/2/3/4/5 = 1/2/3/5/10 s, 6 = toggle, 7 = 2 s |
 | 10 | `0x0801c5f8` | Heart Rate face uses its 5/10/20/30 setting (`+0x27`) and listens to event 0x1f |
 | 11 | `0x080152b0` | face-change animation: each face switch calls `0x08024360`, which arms the display's scrolling animation (`0x20004fbf`, read by `0x0802438c`) |
 | 12 | `0x0801c9e4` | event 0x12 → `0x0801cd4c`: from any other face, beep and go to the clock face |
@@ -182,10 +182,10 @@ explains them in its help texts. It confirms the firmware readings above and fil
 | CONFIG_BLE_CONTINUOUS ("Bluetooth always on") | 13 | | CONFIG_SCREENSAVER ("name tag … after 30 seconds of inactivity") | 27 |
 | CONFIG_EVENT_COUNTER ("Enable counter events to be stored") | 14 | | | |
 
-The app has 26 `CONFIG_*` flags. Three are not placed yet: **LIGHT_HOLD** (probably the "hold/toggle" value of
-the light code in bits 7–9, "Set the LIGHT button behavior"), **LIGHT_CORRECT** ("Backlight color correction")
-and **EL_BT_SAFE_MODE**. The last two match bits 18 and 25, which firmware 00.01.11 never reads; the colour
-correction flag in the firmware (`0x2000215d`) is only ever cleared.
+The app has 26 `CONFIG_*` flags. **LIGHT_HOLD** is the "hold only" value of the LIGHT button code in bits 7–9
+(the app's "Set the LIGHT button behavior": hold only, 1/2/3/5/10 seconds, toggle). **LIGHT_CORRECT**
+("Backlight color correction") and **EL_BT_SAFE_MODE** fall on bits 18 and 25, which firmware 00.01.11 never
+reads (its colour correction flag `0x2000215d` is only ever cleared), so they are out of scope.
 
 Other facts from the app:
 - Weather "d" view = **humidity % (day average)**; "P" = precipitation % (day max); "F" = feels-like (day max).
@@ -198,7 +198,6 @@ Other facts from the app:
 
 ## Still open
 
-- Exact bits of the app flags LIGHT_HOLD, LIGHT_CORRECT and EL_BT_SAFE_MODE; what the "PC" number screen
-  (`0x29`) is for in the official app.
+- What the "PC" number screen (`0x29`) is for in the official app.
 - World Time reading +6:00 on a watch in NL.
 - Forge: this firmware has no Forge service; nothing to analyse until Ollee ships one.

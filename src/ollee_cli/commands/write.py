@@ -50,6 +50,7 @@ async def cmd_settings(args) -> int:
     changes["named"] = named or None
     changes["bedtime_hour"] = bedtime
     changes["clock_format"] = args.clock_format
+    changes["light"] = args.light
     bits = dict(config.parse_bit(b) for b in args.bit)
     unnamed = sorted(b for b in bits if b not in config.NAMED_BITS.values())
     if unnamed and not args.yes_i_know:
@@ -236,6 +237,8 @@ def register(sub, common) -> None:
     for name, (bit, text, experimental) in config.SETTINGS.items():
         s.add_argument("--" + name.replace("_", "-"), dest=name, metavar="on|off",
                        help=f"{text} (bit {bit}{', experimental' if experimental else ''})")
+    s.add_argument("--light", choices=list(config.LIGHT_MODES),
+                   help="LIGHT button: hold (light while held), 1/2/3/5/10 seconds, or toggle")
     s.add_argument("--clock-format", choices=["12h", "24h", "watch"],
                    help="12h / 24h, or 'watch' = switchable with the clock face's button")
     s.add_argument("--bedtime", metavar="HOUR|off", help="hour (0-23) to switch the motion sensor off until a button press")

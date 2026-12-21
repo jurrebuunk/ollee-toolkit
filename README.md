@@ -6,7 +6,7 @@ Built from the community protocol work and a static analysis of the firmware ima
 in the official app (`docs/FINDINGS.md`). Firmware updates stay in the official app; this package
 never writes firmware.
 
-> **Beta** ([v0.8.0b1](https://github.com/jurrebuunk/ollee-toolkit/releases)): it works and every write is
+> **Beta** ([v0.9.0b1](https://github.com/jurrebuunk/ollee-toolkit/releases)): it works and every write is
 > verified on a real watch, but the API, CLI flags and `--json` output may still change before 1.0.
 
 - Commands: **[docs/protocol.md](docs/protocol.md)** (all 29, generated from the code)
@@ -25,7 +25,6 @@ handlers; tested on 01.05.00). Other firmware: reads work, writes are refused un
 **Biggest gaps:**
 
 - Forge (goal 2) needs firmware Ollee hasn't shipped
-- bit positions of the app flags LIGHT_HOLD / LIGHT_CORRECT / EL_BT_SAFE_MODE (bits 7-9, 18, 25)
 - only hardware 01.05.00 tested
 
 | Area | Progress | | Detail |
@@ -51,7 +50,7 @@ handlers; tested on 01.05.00). Other firmware: reads work, writes are refused un
 
 26 implemented · 6 unused
 
-![Settings bits](docs/status/settings-bits.svg?v=69dfdbd0)
+![Settings bits](docs/status/settings-bits.svg?v=3d2d4619)
 
 <a id="settings-fields"></a>
 #### Settings fields · 97%
@@ -145,7 +144,7 @@ Bluetooth needs BlueZ (`hardware.bluetooth.enable = true;`).
 [release](https://github.com/jurrebuunk/ollee-toolkit/releases) wheel or a checkout:
 
 ```sh
-pip install 'ollee[ble] @ https://github.com/jurrebuunk/ollee-toolkit/releases/download/v0.8.0b1/ollee-0.8.0b1-py3-none-any.whl'
+pip install 'ollee[ble] @ https://github.com/jurrebuunk/ollee-toolkit/releases/download/v0.9.0b1/ollee-0.9.0b1-py3-none-any.whl'
 pip install './ollee-toolkit[ble]'      # from a checkout; without [ble]: offline codecs + fake watch only
 ```
 

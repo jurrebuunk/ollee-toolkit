@@ -122,7 +122,10 @@ async def test_named_settings_and_bedtime(watch):
     cur = config.decode_config(orig)
     new_bed = 3 if cur.get("bedtime_hour") != 3 else 4
     fmt = "24h" if cur.get("clock_format") != "24h" else "12h"
-    r = await watch.settings.set(named={"mute": not cur["mute"]}, bedtime_hour=new_bed, clock_format=fmt)
+    light = "3" if cur.get("light") != "3" else "5"
+    r = await watch.settings.set(named={"mute": not cur["mute"]}, bedtime_hour=new_bed, clock_format=fmt,
+                                 light=light)
+    assert r["after"]["light"] == light
     assert r["verified"] is True and r["after"]["mute"] is (not cur["mute"]) and r["after"]["bedtime_hour"] == new_bed
     assert r["after"]["clock_format"] == fmt
     back = await watch.write_verified(T("set_config"), orig)

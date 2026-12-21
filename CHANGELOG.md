@@ -3,7 +3,7 @@
 All versions target Ollee Watch firmware **00.01.11** (tested on hardware 01.05.00).
 Until 1.0 the Python API, CLI flags and `--json` output may change between versions.
 
-## Unreleased
+## 0.9.0b1 — 2026-12-21
 
 - Settings named after the official app (decompiled `libapp.so`): new `--gestures` (bit 3),
   `--bluetooth-tap` (bit 21), `--screensaver` (bit 27), `--hold-for-home` (bit 12); renamed
@@ -17,6 +17,8 @@ Until 1.0 the Python API, CLI flags and `--json` output may change between versi
   `--autosleep` and `--ble-always-on` are ordinary generated settings; restore ignores bytes the watch computes.
 - Forge is shown in the status overview but no longer counted in the estimate.
 - Weather "d" confirmed as humidity.
+- `settings --light hold|1|2|3|5|10|toggle`: the LIGHT button behaviour (bits 7–9); replaces the
+  `light_code` / `light_seconds` output keys with `light`.
 - `alarm off` clears the alarm's days (the watch ignores its on/off byte, tested), `alarm on` restores them.
 - Nix flake: `packages.default` (the `ollee` command), `overlays.default` (`pkgs.ollee`,
   `python3Packages.ollee`) and a dev shell; checks run the offline tests.

@@ -72,7 +72,7 @@ BIT_LABELS = {0: "motion", 1: "face timeout", 2: "temp log", 3: "gestures", 4: "
 
 def bit_items() -> list[tuple[str, str, str]]:
     named = {b: n for n, b in config.NAMED_BITS.items()}
-    named.update({7: "light (1/3)", 8: "light (2/3)", 9: "light (3/3)"})
+    named.update({7: "light", 8: "light", 9: "light"})  # one 3-bit setting: --light
     out = []
     for bit in range(32):
         note = config.BIT_NOTES.get(bit)

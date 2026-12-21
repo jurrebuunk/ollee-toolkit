@@ -12,7 +12,6 @@
 # Shown under the completion bar: the biggest things between now and 100%.
 gaps = [
   "Forge (goal 2) needs firmware Ollee hasn't shipped",
-  "bit positions of the app flags LIGHT_HOLD / LIGHT_CORRECT / EL_BT_SAFE_MODE (bits 7-9, 18, 25)",
   "only hardware 01.05.00 tested",
 ]
 

@@ -20,7 +20,7 @@ from .session import Session
 from .transport import BleakLink, FakeLink, Link, scan
 from .watch import Watch, connect
 
-__version__ = "0.8.0b1"
+__version__ = "0.9.0b1"
 
 __all__ = [
     "BleakLink", "FakeLink", "Firmware", "FirmwareVersion", "Frame", "Link", "ProtocolError",

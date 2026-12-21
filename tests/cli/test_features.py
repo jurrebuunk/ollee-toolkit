@@ -185,7 +185,7 @@ def test_config_named_bits_and_bedtime():
     from ollee.firmware.codecs import config as cfg
     d = cfg.decode_config(REAL_CONFIG)  # user's watch: mask 0x024e742d, byte 14 = 2
     assert d["motion_sensor"] and not d["mute"] and not d["lift_to_light"] and not d["random_backlight"]
-    assert d["bedtime_hour"] == 1 and d["light_code"] == 0
+    assert d["bedtime_hour"] == 1 and d["light"] == "hold"
     p = cfg.apply_config(REAL_CONFIG, bits={cfg.NAMED_BITS["mute"]: True}, bedtime_hour=23)
     assert cfg.decode_config(p)["mute"] and p[14] == 24 and p[4:14] == REAL_CONFIG[4:14]
     assert cfg.apply_config(REAL_CONFIG, bedtime_hour="off")[14] == 0
@@ -333,3 +333,13 @@ def test_cli_alarm_off_clears_days_and_on_restores_them(capsys):
     assert code == 0 and out["alarm"]["after"]["days"] == [] and prev
     code, out = run(capsys, "alarm", "on")
     assert code == 0 and out["alarm"]["after"]["days"] == prev  # remembered in config.json
+
+
+def test_light_setting():
+    from ollee.firmware.codecs import config as cfg
+    p = cfg.apply_config(REAL_CONFIG, light="10")
+    assert cfg.decode_config(p)["light"] == "10" and (int.from_bytes(p[:4], "big") >> 7 & 7) == 5
+    assert cfg.decode_config(cfg.apply_config(REAL_CONFIG, light="toggle"))["light"] == "toggle"
+    assert p[4:] == REAL_CONFIG[4:]
+    with pytest.raises(ValueError):
+        cfg.apply_config(REAL_CONFIG, light="4")

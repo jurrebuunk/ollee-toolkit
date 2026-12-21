@@ -17,7 +17,7 @@ class Settings(Feature):
                   backlight: tuple[int, int, int] | None = None, dim: int | None = None,
                   bits: dict[int, bool] | None = None, named: dict[str, bool] | None = None,
                   bedtime_hour: int | str | None = None, clock_format: str | None = None,
-                  dry_run: bool = False) -> dict[str, Any]:
+                  light: str | None = None, dry_run: bool = False) -> dict[str, Any]:
         """Read-modify-write of the 15 settings bytes. ``named`` takes the names in
         ``config.NAMED_BITS`` (mute, lift_to_light, night_mode, ...); ``bedtime_hour`` 0-23 or 'off'.
         Quirk ``config_stale_readback``: the firmware saves ~0.5 s later; the read-back waits for it."""
@@ -28,7 +28,8 @@ class Settings(Feature):
             all_bits[config.NAMED_BITS[name]] = on ^ (name in config.INVERTED)
         payload = config.apply_config(await self._raw("config"),
                                       autosleep_seconds=autosleep_seconds, backlight=backlight, dim=dim,
-                                      bits=all_bits, bedtime_hour=bedtime_hour, clock_format=clock_format)
+                                      bits=all_bits, bedtime_hour=bedtime_hour, clock_format=clock_format,
+                                      light=light)
         return await self._send("set_config", payload, dry_run=dry_run)
 
 
