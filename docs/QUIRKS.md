@@ -45,7 +45,7 @@ Verified firmware: 00.01.11.
 
 **Seen:** After 0x38 [03 00 00] (hold ALARM: name tag overlay on the clock face) the watch keeps the 0x58 ack queued until it receives its next frame; other requests are answered normally meanwhile (measured 2026-12-20: status reads 0.07-0.09 s during the overlay; the ack came with the next request). Other presses ack at once. The firmware replies inside the 0x38 handler (0x08010a54); the overlay's blocking scroll loop (0x0802438c, 7 x delay 0x08008c9e) most likely delays the BLE send until the next radio event. Earlier notes said the watch answers nothing while the overlay is up; that was a misreading.
 
-**Workaround now:** Session.write_with_kick sends the press, then after 0.5 s a version read (0x2A); the watch then sends both replies, so the press is verified like any other.
+**Workaround now:** A hold is always followed by its release (like a real button): if the hold's ack hasn't come after 0.5 s the release is sent and the watch answers both (Session.write_with_kick). Never leave a hold without its release: on the clock face an unreleased ALARM keeps LIGHT hooked to the sound toggle ('sound Y/N').
 
 **Better fix to try:** Nothing more needed.
 

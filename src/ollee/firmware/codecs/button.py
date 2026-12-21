@@ -15,17 +15,16 @@ clock face shows the name tag).
 
 from __future__ import annotations
 
+# Named actions = complete gestures (button, "click" | "hold"); every gesture ends with the release,
+# like a real finger. A press without its release leaves the watch thinking the button is still held:
+# e.g. ALARM 'held' on the clock face turns LIGHT into the sound toggle ('sound Y/N', 0x080166d4).
 ACTIONS = {
-    "light": bytes([0, 0, 1]),    # backlight; only from the clock face
-    "clock": bytes([0, 3, 0]),    # return to the clock face
-    "nametag": bytes([3, 0, 0]),  # show the name tag overlay
-    "alarm": bytes([0, 1, 0]),    # open the alarm face
-    "steps": bytes([0, 0, 3]),    # open the step counter face
+    "light": ("light", "click"),     # backlight (clock face)
+    "clock": ("mode", "hold"),       # hold MODE: back to the clock face
+    "nametag": ("alarm", "hold"),    # hold ALARM on the clock face: name tag (and Bluetooth fast advertising)
+    "alarm": ("mode", "click"),      # MODE: next face (the alarm face from the clock)
+    "steps": ("light", "hold"),      # hold LIGHT
 }
-
-
-# seen on the user's watch: the name tag overlay only acks once it closes
-LATE_ACK = {"nametag"}
 
 
 BUTTONS = ("alarm", "mode", "light")
@@ -44,7 +43,9 @@ def encode_press(button: str, kind: str = "down") -> bytes:
 
 
 def encode_button(action: str) -> bytes:
+    """First event of a named action (the press; the release follows separately)."""
     try:
-        return ACTIONS[action]
+        which, gesture = ACTIONS[action]
     except KeyError:
         raise ValueError(f"unknown action {action!r} (use {', '.join(ACTIONS)})") from None
+    return encode_press(which, "down" if gesture == "click" else "hold")

@@ -77,29 +77,34 @@ class Button(Feature):
     ACTIONS = tuple(button.ACTIONS)
 
     async def press(self, action: str, *, dry_run: bool = False) -> dict[str, Any]:
-        """Named remote action (light, clock, nametag, alarm, steps)."""
-        return await self._send_press(button.encode_button(action), dry_run)
+        """Named remote action (light, clock, nametag, alarm, steps), as a complete gesture."""
+        if action not in button.ACTIONS:
+            raise ValueError(f"unknown action {action!r} (use {', '.join(button.ACTIONS)})")
+        which, gesture = button.ACTIONS[action]
+        return await self.event(which, gesture, dry_run=dry_run)
 
-    async def _send_press(self, payload: bytes, dry_run: bool) -> dict[str, Any]:
-        """Quirk ``nametag_late_ack``: holding ALARM on the clock face (name tag) keeps its ack
-        queued until the watch receives another frame, so a status read is sent after it."""
-        q = self.firmware.quirks.get("nametag_late_ack")
-        late = {button.encode_button(a) for a in (q.extra.get("late_ack_actions", ()) if q else ())}
-        if payload in late and not dry_run:
-            cmd = self.firmware.command("remote_button")
-            ack = await self.w.write_with_kick(cmd.target, payload, kick_after=q.extra.get("kick_after_s", 0.5))
-            return {"target": f"0x{cmd.target:02x}", "sent": payload.hex(" "), "ack": ack.payload.hex(" "),
-                    "note": "ack released by a status read (quirk nametag_late_ack)"}
-        return await self._send("remote_button", payload, dry_run=dry_run)
-
-    async def event(self, which: str, kind: str = "down", *, dry_run: bool = False) -> dict[str, Any]:
-        """Any button event: ``which`` alarm/mode/light, ``kind`` down/up/hold or click (down, then up).
-        Holding ALARM on the clock face opens the name tag overlay (quirk ``nametag_late_ack``):
-        that event is sent without waiting for its ack."""
+    async def event(self, which: str, kind: str = "click", *, dry_run: bool = False) -> dict[str, Any]:
+        """Button ``which`` (alarm/mode/light): ``click`` = down + up, ``hold`` = long press + release,
+        or the raw ``down`` / ``up`` events. Raw events are not released for you: a down or hold
+        without its up leaves the watch thinking the button is still held."""
         if kind == "click":
-            return {"down": await self.event(which, "down", dry_run=dry_run),
-                    "up": await self.event(which, "up", dry_run=dry_run)}
-        return await self._send_press(button.encode_press(which, kind), dry_run)
+            return {"down": await self._send("remote_button", button.encode_press(which, "down"), dry_run=dry_run),
+                    "up": await self._send("remote_button", button.encode_press(which, "up"), dry_run=dry_run)}
+        if kind != "hold" or dry_run:
+            return await self._send("remote_button", button.encode_press(which, kind), dry_run=dry_run)
+        # hold + release. Quirk nametag_late_ack: holding ALARM on the clock face keeps its ack queued
+        # until the next frame; the release is that next frame, so it doubles as the kick.
+        cmd = self.firmware.command("remote_button")
+        hold, release = button.encode_press(which, "hold"), button.encode_press(which, "up")
+        ack, kicked = await self.w.write_with_kick(cmd.target, hold, kick_target=cmd.target, kick_payload=release)
+        out: dict[str, Any] = {"hold": {"target": f"0x{cmd.target:02x}", "sent": hold.hex(" "),
+                                        "ack": ack.payload.hex(" ")}}
+        if kicked:
+            out["up"] = {"target": f"0x{cmd.target:02x}", "sent": release.hex(" "),
+                         "note": "also released the held ack (quirk nametag_late_ack)"}
+        else:
+            out["up"] = await self._send("remote_button", release, dry_run=False)
+        return out
 
 
 class Screen(Feature):

@@ -219,8 +219,9 @@ async def cmd_press(args) -> int:
 def register(sub, common) -> None:
     s = sub.add_parser("press", parents=[common], help="press a watch button remotely (any button, down/up/hold)")
     s.add_argument("button", choices=list(button.BUTTONS))
-    s.add_argument("kind", nargs="?", default="click", choices=["click", *button.PRESS],
-                   help="click = down then up (default); hold = long press")
+    s.add_argument("kind", nargs="?", default="click", choices=["click", "hold", "down", "up"],
+                   help="click = press and release (default); hold = long press and release; "
+                        "down / up = raw events (a down without its up leaves the button 'held')")
     add_write_options(s)
     s.set_defaults(func=cmd_press)
 

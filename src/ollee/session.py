@@ -197,10 +197,11 @@ class Session:
             await hook(self, target, payload)
 
     async def write_with_kick(self, target: int, payload: bytes, *, kick_after: float = 0.5,
-                              kick_target: int = 0x2A) -> Frame:
-        """Write whose ack the watch keeps queued until it receives its next frame (quirk
-        ``nametag_late_ack``): after ``kick_after`` s send a harmless read (version), which
-        makes the watch send both replies. Returns the write's ack."""
+                              kick_target: int = 0x2A, kick_payload: bytes = b"") -> tuple[Frame, bool]:
+        """Write whose ack the watch may keep queued until it receives its next frame (quirk
+        ``nametag_late_ack``): if no ack came after ``kick_after`` s, send the kick frame (default a
+        version read), which makes the watch send both replies. The kick's own reply is swallowed.
+        Returns (the write's ack, whether the kick was sent)."""
         self._guard(target, False)
         self._guard_write()
         await self._hooks(target, payload)
@@ -211,13 +212,13 @@ class Session:
             try:
                 await self.send_frame(protocol.build(target, payload))
                 try:
-                    return await asyncio.wait_for(asyncio.shield(fut), kick_after)
+                    return await asyncio.wait_for(asyncio.shield(fut), kick_after), False
                 except asyncio.TimeoutError:
                     pass
                 self._expect_late(kick_target + protocol.RESPONSE_OFFSET)  # the kick's own reply
-                await self.send_frame(protocol.build(kick_target))
+                await self.send_frame(protocol.build(kick_target, kick_payload))
                 try:
-                    return await asyncio.wait_for(asyncio.shield(fut), self.timeout)
+                    return await asyncio.wait_for(asyncio.shield(fut), self.timeout), True
                 except asyncio.TimeoutError:
                     self._expect_late(rt)
                     raise WatchTimeout(f"watch did not ack 0x{target:02x} even after a kick read") from None

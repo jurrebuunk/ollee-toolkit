@@ -259,11 +259,11 @@ def test_button_events():
 def test_cli_press(capsys):
     code, out = run(capsys, "press", "mode")
     assert code == 0 and out["press"]["down"]["sent"] == "00 01 00" and out["press"]["up"]["sent"] == "00 02 00"
-    code, out = run(capsys, "press", "light", "hold")
-    assert code == 0 and out["press"]["sent"] == "00 00 03"
+    code, out = run(capsys, "press", "light", "hold")  # hold is always followed by its release
+    assert code == 0 and out["press"]["hold"]["sent"] == "00 00 03" and out["press"]["up"]["sent"] == "00 00 02"
 
 
-async def test_nametag_press_ack_released_by_kick_read():
+async def test_nametag_hold_is_released_and_release_frees_the_ack():
     """Quirk nametag_late_ack: the watch keeps the ack queued until its next frame."""
     from ollee import FakeLink, Watch, protocol
     link = FakeLink()
@@ -283,8 +283,9 @@ async def test_nametag_press_ack_released_by_kick_read():
 
     link.write = write
     async with Watch(link, timeout=1.0) as w:
-        res = await w.button.press("nametag")
-        assert res["note"].startswith("ack released") and res["sent"] == "03 00 00"
+        res = await w.button.press("nametag")  # hold ALARM, then the release frees the held ack
+        assert res["hold"]["sent"] == "03 00 00" and res["up"]["sent"] == "02 00 00"
+        assert link.writes[-1].payload == bytes([2, 0, 0])
         assert (await w.status())["firmware"]  # the kick's own reply did not confuse later reads
 
 

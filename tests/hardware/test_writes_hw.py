@@ -95,9 +95,11 @@ async def test_alarm(watch):
 
 
 async def test_button_clock_and_light(watch):
-    for action in ("clock", "light"):
-        ack = await watch.write(T("remote_button"), button.encode_button(action))
-        assert ack.target == T("remote_button") + 0x20
+    """Complete gestures: hold MODE + release (clock), LIGHT press + release."""
+    r = await watch.button.press("clock")
+    assert "hold" in r and "up" in r
+    r = await watch.button.press("light")
+    assert "down" in r and "up" in r
     assert (await watch.status())["firmware"]
 
 

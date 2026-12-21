@@ -5,6 +5,10 @@ Until 1.0 the Python API, CLI flags and `--json` output may change between versi
 
 ## Unreleased
 
+- Fix: remote button presses are complete gestures. `press X hold` and the named `button` actions
+  always end with the release; before, an unreleased 'hold ALARM' (name tag) left LIGHT acting as the
+  sound toggle ('sound Y/N') on the clock face. The release also frees the name tag's held ack.
+
 - Command table lists the official app's name for each command (`oap_*`). `0x29` is the pairing screen
   (`oap_set_pair_code_req`): command renamed `set_pair_code`; `ollee screen` unchanged.
 - Interval timer slots: the official app also keeps them locally; marked as parity in the overview.

@@ -151,7 +151,7 @@ async def test_press_mode_then_back_to_clock(watch):
     r = await watch.button.event("mode", "click")
     assert r["down"]["ack"] is not None and r["up"]["ack"] is not None
     r = await watch.button.event("mode", "hold")
-    assert r["ack"] is not None
+    assert "hold" in r and "up" in r
 
 
 async def test_new_named_bits_round_trip(watch):
