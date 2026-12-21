@@ -107,12 +107,12 @@ class Screen(Feature):
 
     async def hello(self, *, dry_run: bool = False) -> dict[str, Any]:
         """'hello' greeting with a short chime (ignores mute)."""
-        return await self._send("show_screen", screen.encode_screen("hello"), dry_run=dry_run)
+        return await self._send("set_pair_code", screen.encode_screen("hello"), dry_run=dry_run)
 
     async def number(self, n: int, *, dry_run: bool = False) -> dict[str, Any]:
         """Show a 2-digit number with the label 'PC'; any button returns to the clock."""
-        return await self._send("show_screen", screen.encode_screen("number", n), dry_run=dry_run)
+        return await self._send("set_pair_code", screen.encode_screen("number", n), dry_run=dry_run)
 
     async def clock(self, *, dry_run: bool = False) -> dict[str, Any]:
         """Go to the clock face."""
-        return await self._send("show_screen", screen.encode_screen("clock"), dry_run=dry_run)
+        return await self._send("set_pair_code", screen.encode_screen("clock"), dry_run=dry_run)

@@ -68,17 +68,22 @@ QUIRKS: list[Quirk] = [
         seen="0x2C returns only [h, m, s, state]; the 10 interval slots that 0x26 writes have no read.",
         workaround="The CLI remembers the slots it last wrote per watch (state dir, timer-slots.json) and "
                    "writes them again when --slots is not given; restore and backup leave the timer out.",
-        better="None in the firmware: all 29 commands are mapped and only 0x2C reads the timer (4 bytes). "
-               "The local copy can't see slots changed on the watch itself or by the official app.",
+        better="None possible: all 29 commands are mapped and only 0x2C reads the timer (4 bytes). The official "
+               "app does the same as the toolkit: it keeps TimerData in its own storage and merges it with the "
+               "4-byte read (mergeOapTimerData). Slots changed on the watch itself can't be seen by either.",
     ),
     Quirk(
         "slow_advertising", "Watch advertises rarely, and not while the phone is connected", since=FW_00_01_11,
         tracker="https://github.com/jurrebuunk/ollee-toolkit/issues/5",
         kind="limitation",
-        seen="About one advert every 8 s in 'BLE always on' mode, none while the iPhone app is connected. "
-             "A connect takes 16-23 s.",
-        workaround="Long connect timeout; everything in one connection (`batch`, `sync`, backup).",
-        better="Test whether a button press makes the watch advertise faster; skip the disconnect wait.",
+        seen="In 'Bluetooth always on' mode the watch advertises every 4 s (interval 0x1900 x 0.625 ms, "
+             "0x08025660(1)); none while the iPhone app is connected. A connect takes 16-23 s. When Bluetooth is "
+             "activated on the watch (hold ALARM on the clock face, 0x080167cc; or the triple tap with "
+             "bluetooth_tap on, event 0x24) it advertises every 0.5 s (interval 800, 0x08025660(2)).",
+        workaround="Long connect timeout; everything in one connection (`batch`, `sync`, backup). The 'watch not "
+                   "found' message tells you to hold ALARM on the clock face, which makes it advertise 8x faster.",
+        better="Measure the connect time after holding ALARM; if it is reliably fast, document it as the normal "
+               "way to connect.",
     ),
     Quirk(
         "step_record_per_connect", "Every connection closes a step record", since=FW_00_01_11,

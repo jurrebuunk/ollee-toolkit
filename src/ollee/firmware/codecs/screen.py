@@ -1,4 +1,5 @@
-"""0x29 write: show something on the watch for the phone (firmware 00.01.11, handler 0x08010560).
+"""0x29 write: the pairing screen (the official app's oap_set_pair_code_req; firmware 00.01.11,
+handler 0x08010560). The app shows a pair code on the watch while pairing, then the greeting.
 
 3 bytes [a, b, mode]; the watch only acks (0x49), nothing is saved:
 - mode 1: go to the clock face (face 4) (0x0801b828)

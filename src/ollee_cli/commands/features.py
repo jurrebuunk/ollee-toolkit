@@ -134,7 +134,7 @@ async def cmd_screen(args) -> int:
 
 
 def register(sub, common) -> None:
-    s = sub.add_parser("screen", parents=[common], help="show 'hello', a number, or the clock face (0x29)")
+    s = sub.add_parser("screen", parents=[common], help="pairing screen (0x29): show a pair code number, the 'hello' greeting, or go to the clock face")
     s.add_argument("what", choices=["hello", "number", "clock"])
     s.add_argument("number", nargs="?", type=int, help="0-99, for `number`")
     add_write_options(s)

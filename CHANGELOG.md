@@ -3,6 +3,15 @@
 All versions target Ollee Watch firmware **00.01.11** (tested on hardware 01.05.00).
 Until 1.0 the Python API, CLI flags and `--json` output may change between versions.
 
+## Unreleased
+
+- Command table lists the official app's name for each command (`oap_*`). `0x29` is the pairing screen
+  (`oap_set_pair_code_req`): command renamed `set_pair_code`; `ollee screen` unchanged.
+- Interval timer slots: the official app also keeps them locally; marked as parity in the overview.
+- Quirk slow_advertising: holding ALARM on the clock face (or the triple tap) makes the watch advertise every
+  0.5 s instead of 4 s; the "watch not found" message says so.
+- Status: the untested hardware revisions are not counted; the estimate is 100% (Forge excluded).
+
 ## 0.9.0b1 — 2026-12-21
 
 - Settings named after the official app (decompiled `libapp.so`): new `--gestures` (bit 3),

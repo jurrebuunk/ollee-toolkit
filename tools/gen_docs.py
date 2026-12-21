@@ -23,10 +23,10 @@ def _range(since: str, until: str | None) -> str:
 
 
 def command_table() -> str:
-    rows = ["| Target | Name | Kind | Safety | Firmware | Confidence | What it does | Evidence |",
-            "|---|---|---|---|---|---|---|---|"]
+    rows = ["| Target | Name | App name | Kind | Safety | Firmware | Confidence | What it does | Evidence |",
+            "|---|---|---|---|---|---|---|---|---|"]
     for c in sorted(commands.COMMANDS, key=lambda c: (c.target, FirmwareVersion.parse(c.since))):
-        rows.append(f"| `0x{c.target:02X}` | `{c.name}` | {c.kind} | {c.safety} | {_range(c.since, c.until)} | "
+        rows.append(f"| `0x{c.target:02X}` | `{c.name}` | {f'`{c.app}`' if c.app else '–'} | {c.kind} | {c.safety} | {_range(c.since, c.until)} | "
                     f"{c.confidence} | {c.help.replace('|', '/')} | {c.evidence.replace('|', '/')} |")
     return "\n".join(rows)
 

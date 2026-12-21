@@ -12,7 +12,6 @@
 # Shown under the completion bar: the biggest things between now and 100%.
 gaps = [
   "Forge (goal 2) needs firmware Ollee hasn't shipped",
-  "only hardware 01.05.00 tested",
 ]
 
 [[section]]
@@ -38,7 +37,7 @@ items = [
   { name = "weather extra", state = "none" },
   { name = "tide interval", state = "done", note = "+0xea lunitidal interval for the Tide mode" },
   { name = "faces table", state = "done" },
-  { name = "timer slots", state = "partial" },
+  { name = "timer slots", state = "done", note = "local copy, like the official app (the watch can't report them)" },
   { name = "databank record", state = "done" },
 ]
 
@@ -53,7 +52,7 @@ items = [
   { name = "06 world time", state = "done" },
   { name = "07 stopwatch", state = "done" },
   { name = "08 set clock", state = "done" },
-  { name = "09 timer", state = "partial" },
+  { name = "09 timer", state = "done" },
   { name = "0A steps", state = "done" },
   { name = "0B temperature", state = "done" },
   { name = "0C heart rate", state = "done" },

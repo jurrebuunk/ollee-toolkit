@@ -187,6 +187,19 @@ The app has 26 `CONFIG_*` flags. **LIGHT_HOLD** is the "hold only" value of the 
 ("Backlight color correction") and **EL_BT_SAFE_MODE** fall on bits 18 and 25, which firmware 00.01.11 never
 reads (its colour correction flag `0x2000215d` is only ever cleared), so they are out of scope.
 
+The app names its commands `oap_*_req` (see the "App name" column in docs/protocol.md): 27 of the 29
+targets. It never uses `0x22` (live backlight) or `0x24` (clock read). `0x29` is `oap_set_pair_code_req`: the
+"PC" number screen shows a **pairing code**, the "hello" mode is the greeting.
+
+Interval timer slots: the app can't read them either. It keeps `TimerData` in its own storage
+(`package:ollee_watch/data/timerData.dart`) and merges it with the 4-byte `0x2C` reply (`mergeOapTimerData`),
+the same as the toolkit's local copy.
+
+Bluetooth advertising: in "always on" mode the watch advertises every **4 s** (`0x08025660(1)`, interval
+`0x1900` × 0.625 ms). When Bluetooth is activated on the watch, by holding ALARM on the clock face
+(`0x080167cc`) or a triple tap with CONFIG_BLE_TAP (sensor event 0x24, `0x080120d4`), it advertises every
+**0.5 s** (`0x08025660(2)`, interval 800).
+
 Other facts from the app:
 - Weather "d" view = **humidity % (day average)**; "P" = precipitation % (day max); "F" = feels-like (day max).
   The app asks Open-Meteo for `temperature_2m_max/min, apparent_temperature_max,

@@ -105,7 +105,7 @@ class BleakLink:
                 if dev is None:
                     raise TransportError(
                         f"watch {self.address} not seen within {self.timeout:.0f}s "
-                        "(disconnect the phone app / press a watch button)"
+                        "(disconnect the phone app; hold ALARM on the clock face to make it advertise every 0.5 s)"
                     ) from None
                 self._client = bleak.BleakClient(dev, timeout=self.timeout)
                 await self._client.connect()

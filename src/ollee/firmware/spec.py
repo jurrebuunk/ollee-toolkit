@@ -51,6 +51,7 @@ class Command:
     restore: bool = False
     confidence: str = "derived"
     evidence: str = ""
+    app: str = ""  # the official app's name for this command (oap_*), where it has one
 
     def __post_init__(self) -> None:
         assert self.kind in KINDS and self.safety in SAFETY and self.confidence in CONFIDENCE, self

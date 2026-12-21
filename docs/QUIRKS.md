@@ -86,7 +86,7 @@ Verified firmware: 00.01.11.
 
 **Workaround now:** The CLI remembers the slots it last wrote per watch (state dir, timer-slots.json) and writes them again when --slots is not given; restore and backup leave the timer out.
 
-**Better fix to try:** None in the firmware: all 29 commands are mapped and only 0x2C reads the timer (4 bytes). The local copy can't see slots changed on the watch itself or by the official app.
+**Better fix to try:** None possible: all 29 commands are mapped and only 0x2C reads the timer (4 bytes). The official app does the same as the toolkit: it keeps TimerData in its own storage and merges it with the 4-byte read (mergeOapTimerData). Slots changed on the watch itself can't be seen by either.
 
 **Issue:** https://github.com/jurrebuunk/ollee-toolkit/issues/4
 
@@ -95,11 +95,11 @@ Verified firmware: 00.01.11.
 
 `slow_advertising` · limitation · firmware 00.01.11+
 
-**Seen:** About one advert every 8 s in 'BLE always on' mode, none while the iPhone app is connected. A connect takes 16-23 s.
+**Seen:** In 'Bluetooth always on' mode the watch advertises every 4 s (interval 0x1900 x 0.625 ms, 0x08025660(1)); none while the iPhone app is connected. A connect takes 16-23 s. When Bluetooth is activated on the watch (hold ALARM on the clock face, 0x080167cc; or the triple tap with bluetooth_tap on, event 0x24) it advertises every 0.5 s (interval 800, 0x08025660(2)).
 
-**Workaround now:** Long connect timeout; everything in one connection (`batch`, `sync`, backup).
+**Workaround now:** Long connect timeout; everything in one connection (`batch`, `sync`, backup). The 'watch not found' message tells you to hold ALARM on the clock face, which makes it advertise 8x faster.
 
-**Better fix to try:** Test whether a button press makes the watch advertise faster; skip the disconnect wait.
+**Better fix to try:** Measure the connect time after holding ALARM; if it is reliably fast, document it as the normal way to connect.
 
 **Issue:** https://github.com/jurrebuunk/ollee-toolkit/issues/5
 

@@ -88,11 +88,11 @@ async def test_weather_send_and_clear(watch):
 async def test_screen_hello_then_clock(watch):
     """0x29: 'hello' greeting (plays a short chime), then back to the clock face. Nothing is saved."""
     from ollee.firmware.codecs import screen
-    ack = await watch.write(T("show_screen"), screen.encode_screen("hello"))
+    ack = await watch.write(T("set_pair_code"), screen.encode_screen("hello"))
     assert ack.target == 0x49
     import asyncio
     await asyncio.sleep(3)
-    ack = await watch.write(T("show_screen"), screen.encode_screen("clock"))
+    ack = await watch.write(T("set_pair_code"), screen.encode_screen("clock"))
     assert ack.target == 0x49
 
 

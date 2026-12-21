@@ -17,11 +17,11 @@ Confirmed: **lib** = tested against captured frames only · **watch** = tested o
 | Block bootloader target `0x21` / guard `0x2D` | ✅ (not in app) | library + `raw` | – | lib | 1 |
 | Block system command `0x20` (factory reset / hang / erase) | ✅ (not in app) | library + `raw` | – | lib | 4 |
 | Firmware detection; unknown firmware = read-only (`--force-firmware`, exit code 5) | ✅ (not in app) | every command | `0x2A` | lib | 5 |
-| Works on hardware 01.04.00 / 02.02.00 (same handlers as 01.05.00) | 🟡 firmware-identical, untested on a watch | every command | – | firmware | 5 |
+| Works on hardware 01.04.00 / 02.02.00 (same handlers as 01.05.00) | 🟡 firmware-identical, untested on a watch (not in app) | every command | – | firmware | 5 |
 | Backup of all settings | ✅ (not in app) | `ollee backup` | all reads | watch 01.05.0000.01.11 | 1 |
 | Sync time + timezone + location | ✅ (read back via 0x24) | `ollee sync [--lat --lon --save-location] [--badge N]` | `0x23` | watch 01.05.0000.01.11 | 2 |
 | Set alarm, days, chime hours, snooze, tone, test tone (off = no days; the watch has no real on/off) | ✅ incl. `--test` (plays the tone) | `ollee alarm [on\|off] --time --days --chime --chime-hours --snooze --tone --test` | `0x25` | watch 01.05.0000.01.11 | 2 |
-| Quick timer, 10 interval slots, start | ✅ incl. `--start` (read-back status byte 00 → 02 when running); always sets all 10 slots | `ollee timer --quick --slots --start` | `0x26` | watch 01.05.0000.01.11 | 2 |
+| Quick timer, 10 interval slots, start | ✅ slots kept locally, like the official app; incl. `--start` (read-back status byte 00 → 02 when running); always sets all 10 slots | `ollee timer --quick --slots --start` | `0x26` | watch 01.05.0000.01.11 | 2 |
 | World time offset (keeps labels) | ✅ | `ollee worldtime +9` | `0x34` | watch 01.05.0000.01.11 | 2 |
 | Show / hide / order faces, favorite | ✅ | `ollee faces --show --hide --order --favorite` | `0x36` | watch 01.05.0000.01.11 | 2 |
 | Name tag (read) | ✅ | `ollee get nametag` | `0x2E` | watch 01.05.0000.01.11 | 1 |
