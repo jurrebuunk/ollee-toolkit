@@ -259,8 +259,16 @@ class Session:
         await self.write(cmd.target, payload)
         base = {"register": read.name, "target": f"0x{cmd.target:02x}", "sent": payload.hex(" "), "before": before}
         want = cmd.expected(payload)
+
+        def same(after: bytes) -> bool:
+            a, w = bytearray(after[: len(want)]), bytearray(want)
+            for i in cmd.readback_ignore:
+                if i < len(a) and i < len(w):
+                    a[i] = w[i]
+            return bytes(a) == bytes(w)
+
         after_raw = await self.read_payload(read.name)
-        ok = after_raw[: len(want)] == want
+        ok = same(after_raw)
         q = self.firmware.quirks.get("config_stale_readback")
         if not ok and q and cmd.name in q.commands:
             # the firmware saves this write from a timer (~500 ms): poll until it shows up
@@ -268,7 +276,7 @@ class Session:
             while not ok and time.monotonic() < deadline:
                 await asyncio.sleep(q.extra.get("readback_poll_s", 0.25))
                 after_raw = await self.read_payload(read.name)
-                ok = after_raw[: len(want)] == want
+                ok = same(after_raw)
         result = {**base, "after": read.decoded(after_raw), "verified": ok}
         if not ok:
             raise WriteMismatch(

@@ -25,7 +25,7 @@ class Settings(Feature):
         for name, on in (named or {}).items():
             if name not in config.NAMED_BITS:
                 raise ValueError(f"unknown setting {name!r} (known: {', '.join(config.NAMED_BITS)})")
-            all_bits[config.NAMED_BITS[name]] = on
+            all_bits[config.NAMED_BITS[name]] = on ^ (name in config.INVERTED)
         payload = config.apply_config(await self._raw("config"), autosleep=autosleep,
                                       autosleep_seconds=autosleep_seconds, backlight=backlight, dim=dim,
                                       bits=all_bits, bedtime_hour=bedtime_hour, clock_format=clock_format)

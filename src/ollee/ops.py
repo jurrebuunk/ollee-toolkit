@@ -40,12 +40,28 @@ def enable_auto_backup(watch: Watch, directory: Path) -> dict[str, Any]:
 
 async def sync(watch: Watch, *, lat: float, lon: float, badge: int | None = None,
                normal_labels: list[str] | None = None, now: float | None = None,
-               utc_offset_s: int | None = None) -> dict[str, Any]:
+               utc_offset_s: int | None = None, sunmoon_offset_min: int | None = None) -> dict[str, Any]:
     """One-shot sync: clock + timezone + location (+ badge). World time is never touched."""
-    out: dict[str, Any] = {"clock": await watch.clock.set(lat=lat, lon=lon, now=now, utc_offset_s=utc_offset_s)}
+    out: dict[str, Any] = {"clock": await watch.clock.set(lat=lat, lon=lon, now=now, utc_offset_s=utc_offset_s,
+                                                          sunmoon_offset_min=sunmoon_offset_min)}
     if badge is not None:
         out["badge"] = await watch.weekdays.set_badge(badge, normal_labels)
     out["status"] = await watch.status()
+    return out
+
+
+async def sync_all(watch: Watch, *, lat: float, lon: float, forecast: list[dict[str, Any]] | None = None,
+                   history_path: Path | None = None, badge: int | None = None,
+                   normal_labels: list[str] | None = None, sunmoon_offset_min: int | None = None) -> dict[str, Any]:
+    """What the official app does when it opens, over one connection: clock + timezone + location
+    (+ badge), the weather forecast (if given) and saving the history to CSV (if a path is given;
+    nothing is deleted from the watch)."""
+    out = await sync(watch, lat=lat, lon=lon, badge=badge, normal_labels=normal_labels,
+                     sunmoon_offset_min=sunmoon_offset_min)
+    if forecast:
+        out["weather"] = await watch.weather.set(forecast)
+    if history_path is not None:
+        out["history"] = await watch.steps.save(history_path, clear=False)
     return out
 
 

@@ -207,7 +207,7 @@ def emit_write(args, results: dict[str, Any] | list) -> None:
             a = {k: v for k, v in r["after"].items() if k not in ("raw", "confidence")}
             status = {True: "written and read back OK", False: "MISMATCH",
                       None: "written (acked; check with `ollee get` on the next connection)"}[r["verified"]]
-            print(f"{r['register']}: {status}")
+            print(f"{r.get('register', key)}: {status}")
             _pretty(a, 1)
         elif isinstance(r, dict) and r.get("dry_run"):
             a = {k: v for k, v in r.get("would_read_back", {}).items() if k not in ("raw", "confidence")}

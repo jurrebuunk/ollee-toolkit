@@ -79,7 +79,7 @@ async def test_faces_hide_favorite_order(watch):
     ch, back = await _roundtrip(watch, "faces", T("set_faces"), new, orig)
     f = {x["name"]: x for x in ch["after"]["faces"]}
     assert not f["poker"]["enabled"] and f["timer"]["favorite"] and f["timer"]["slot"] == 1
-    assert back["after"]["raw"] == orig.hex(" ")
+    assert back["after"]["raw"] == orig.hex(" ")  # same weekday, so byte 0 matches again
 
 
 async def test_alarm(watch):
@@ -89,7 +89,8 @@ async def test_alarm(watch):
                             days=["Tue", "Thu"], chime_hours=list(range(8, 21)))
     ch, back = await _roundtrip(watch, "alarm", T("set_alarm"), new, alarm.apply_alarm(orig))
     assert ch["after"]["days"] == ["Tue", "Thu"] and ch["after"]["chime_hours"] == list(range(8, 21))
-    assert ch["after"]["enabled"] == cur["enabled"]  # untouched fields kept
+    # byte 0 of the read is 'rings today' (quirk alarm_reads_rings_today), so it follows the new days
+    assert ch["after"]["time"] != cur["time"] and ch["after"]["snooze_minutes"] == cur["snooze_minutes"]
     assert back["after"]["raw"] == orig.hex(" ")
 
 

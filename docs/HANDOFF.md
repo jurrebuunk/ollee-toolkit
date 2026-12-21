@@ -1,4 +1,4 @@
-# Handoff: ollee-toolkit (state as of 2026-12-20, 0.7)
+# Handoff: ollee-toolkit (state as of 2026-12-21, 0.8.0b1)
 
 You can carry this project on from here without any earlier chat. `CLAUDE.md` holds the
 running notes behind it. This file is the version to work from.
@@ -66,9 +66,14 @@ named settings (`--mute`, `--lift-to-light`, `--night-mode`, `--flash-on-alarm`,
 rate, counter, stopwatch → `steps --save` writes steps.csv + history.csv), `get connection_interval`.
 Quirks #1, #2, #4 fixed or improved and closed. Published: github.com/jurrebuunk/ollee-toolkit (push to main).
 
+**0.8 (2026-12-21):** every understood settings bit is a `settings` flag (experimental names marked in
+`--help`), `sync --sunmoon-offset`, `sync --all` (time, location, Open-Meteo weather, history to CSV).
+New quirk: the alarm read's byte 0 is 'rings today' (issue filed); read-back checks ignore it.
+
 **Not done:**
-- Settings bits 3, 11, 17, 19, 21, 22, 27 and the stopwatch record's unit: being researched by a DeepSeek
-  session into `research/RE-ANSWERS-2.md` (check every claim in the firmware before implementing).
+- Settings bits 3, 21, 27 unnamed; the official app's names for the experimental settings (app-diff or the
+  arm64 split APK + blutter).
+- Whether the alarm's on/off byte does anything (quirk alarm_reads_rings_today).
 - What the Weather face's "d" view shows (a second percentage; humidity is a guess).
 - Today's live step count: the firmware keeps it in RAM only, no command returns it.
 - Step 3, Forge: needs Forge firmware, which no app version has shipped yet.

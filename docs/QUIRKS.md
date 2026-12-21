@@ -17,6 +17,7 @@ Verified firmware: 00.01.11.
 | [Settings are saved about 0.5 s after the write](#config_stale_readback) | workaround | 00.01.11+ | https://github.com/jurrebuunk/ollee-toolkit/issues/1 |
 | [Name tag press: its ack waits for the next frame](#nametag_late_ack) | workaround | 00.01.11+ | https://github.com/jurrebuunk/ollee-toolkit/issues/2 |
 | [Alarm 'play now' only plays the tone](#play_now_ignores_settings) | workaround | 00.01.11+ | https://github.com/jurrebuunk/ollee-toolkit/issues/3 |
+| [Alarm read-back byte 0 is 'rings today', not on/off](#alarm_reads_rings_today) | decoding | 00.01.11+ | – |
 | [Interval timer slots can't be read back](#timer_slots_write_only) | limitation | 00.01.11+ | https://github.com/jurrebuunk/ollee-toolkit/issues/4 |
 | [Watch advertises rarely, and not while the phone is connected](#slow_advertising) | limitation | 00.01.11+ | https://github.com/jurrebuunk/ollee-toolkit/issues/5 |
 | [Every connection closes a step record](#step_record_per_connect) | decoding | 00.01.11+ | https://github.com/jurrebuunk/ollee-toolkit/issues/6 |
@@ -62,6 +63,17 @@ Verified firmware: 00.01.11.
 **Better fix to try:** None needed unless a firmware saves and plays in one write.
 
 **Issue:** https://github.com/jurrebuunk/ollee-toolkit/issues/3
+
+<a id="alarm_reads_rings_today"></a>
+## Alarm read-back byte 0 is 'rings today', not on/off
+
+`alarm_reads_rings_today` · decoding · firmware 00.01.11+ · commands: `alarm`, `set_alarm`
+
+**Seen:** The 0x2B reply copies the stored alarm record but overwrites byte 0 with 'today's weekday is in the day mask' (0x08015608 -> 0x08015ae8). Found 2026-12-21 when a Monday-only alarm read 01 on a Monday and 00 on Friday/Sunday. The ring check (0x08015b70) also tests the weekday against the day mask; whether the on/off byte written by 0x25 is used at all is not known.
+
+**Workaround now:** Read-back checks of 0x25 ignore byte 0; `get alarm` adds rings_today (same value). To be sure an alarm can't ring, set its days to none.
+
+**Better fix to try:** Find where (if anywhere) the stored byte 0 is read, or test on the watch whether an alarm with on/off = 0 still rings on a day in its mask.
 
 <a id="timer_slots_write_only"></a>
 ## Interval timer slots can't be read back

@@ -46,6 +46,7 @@ class Command:
     decode: Callable[[bytes], Decoded] = decode_raw
     readback: str | None = None
     expected: Callable[[bytes], bytes] | None = None
+    readback_ignore: tuple[int, ...] = ()  # byte offsets of the read-back the firmware computes itself
     backup: bool = False
     restore: bool = False
     confidence: str = "derived"

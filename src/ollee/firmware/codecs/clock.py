@@ -19,13 +19,26 @@ from ._bytes import Decoded, too_short
 TRAILER_FLAG, TRAILER_WORD = 0x0003, 0xFFFF
 
 
-def encode_clock(epoch_s: int, utc_offset_s: int, lat: float, lon: float) -> bytes:
+MAX_SUNMOON_OFFSET_MIN = 24 * 60 - 1
+
+
+def encode_clock(epoch_s: int, utc_offset_s: int, lat: float, lon: float,
+                 sunmoon_offset_min: int | None = None) -> bytes:
+    """``sunmoon_offset_min``: shift the Sun & Moon face's times by this many minutes (config +0xea,
+    applied by 0x080214f0); None sends FFFF = no shift. -1 is that same sentinel, so it can't be used."""
+    if sunmoon_offset_min is None:
+        word = TRAILER_WORD
+    else:
+        if not -MAX_SUNMOON_OFFSET_MIN <= sunmoon_offset_min <= MAX_SUNMOON_OFFSET_MIN or sunmoon_offset_min == -1:
+            raise ValueError(f"sun/moon offset must be -{MAX_SUNMOON_OFFSET_MIN}..{MAX_SUNMOON_OFFSET_MIN} minutes "
+                             "(not -1, which means 'none')")
+        word = sunmoon_offset_min & 0xFFFF
     if not (-90 <= lat <= 90 and -180 <= lon <= 180):
         raise ValueError("latitude must be -90..90 and longitude -180..180")
     if abs(utc_offset_s) > 18 * 3600:
         raise ValueError("UTC offset out of range")
     return struct.pack(
-        "<IiiiHH", int(epoch_s), int(utc_offset_s), round(lat * 1000), round(lon * 1000), TRAILER_FLAG, TRAILER_WORD
+        "<IiiiHH", int(epoch_s), int(utc_offset_s), round(lat * 1000), round(lon * 1000), TRAILER_FLAG, word
     )
 
 

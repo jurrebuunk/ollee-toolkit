@@ -54,14 +54,13 @@ async def cmd_settings(args) -> int:
     bits = dict(config.parse_bit(b) for b in args.bit)
     if args.ble_always_on is not None:
         bits[config.BIT_BLE_ALWAYS_ON_PROBABLY] = _onoff(args.ble_always_on)
-    unnamed = sorted(b for b in bits if b not in (config.BIT_AUTOSLEEP, config.BIT_BLE_ALWAYS_ON_PROBABLY))
+    unnamed = sorted(b for b in bits if b not in (config.BIT_AUTOSLEEP, config.BIT_BLE_ALWAYS_ON_PROBABLY,
+                                                  *config.NAMED_BITS.values()))
     if unnamed and not args.yes_i_know:
         raise CliError(f"settings bit(s) {unnamed} have no confirmed meaning; add --yes-i-know", EXIT_USAGE)
     changes["bits"] = bits or None
     if all(v is None for v in changes.values()):
-        raise CliError("nothing to change: give --autosleep, --autosleep-seconds, --backlight, --dim, "
-                       "--ble-always-on, --mute, --lift-to-light, --night-mode, --flash-on-alarm, "
-                       "--random-backlight, --motion-sensor, --goal-sound, --temperature-log, --clock-format, --bedtime or --bit", EXIT_USAGE)
+        raise CliError("nothing to change: see `ollee settings --help` for the settings", EXIT_USAGE)
     async with connect(args) as w:
         res = await w.settings.set(**changes, dry_run=dry(args))
     emit_write(args, {"config": res})
@@ -223,14 +222,9 @@ def register(sub, common) -> None:
     s.add_argument("--dim", type=int, choices=range(config.MAX_DIM + 1), metavar="0-8",
                    help="backlight dimming: 0 = full brightness, 8 = off")
     s.add_argument("--ble-always-on", metavar="on|off", help="settings bit 13")
-    s.add_argument("--mute", metavar="on|off", help="silence button beeps (alarms still sound)")
-    s.add_argument("--lift-to-light", metavar="on|off", help="light up on the wrist gesture (clock face)")
-    s.add_argument("--night-mode", metavar="on|off", help="after sunset: mute beeps; lift-to-light only at night")
-    s.add_argument("--flash-on-alarm", metavar="on|off", help="flash the light while an alarm or timer rings")
-    s.add_argument("--random-backlight", metavar="on|off", help="random backlight colour each time")
-    s.add_argument("--motion-sensor", metavar="on|off", help="motion sensor (steps, gestures)")
-    s.add_argument("--goal-sound", metavar="on|off", help="play a sound when the daily step goal is reached")
-    s.add_argument("--temperature-log", metavar="on|off", help="log the temperature hourly into the history")
+    for name, (bit, text, experimental) in config.SETTINGS.items():
+        s.add_argument("--" + name.replace("_", "-"), dest=name, metavar="on|off",
+                       help=f"{text} (bit {bit}{', experimental' if experimental else ''})")
     s.add_argument("--clock-format", choices=["12h", "24h", "watch"],
                    help="12h / 24h, or 'watch' = switchable with the clock face's button")
     s.add_argument("--bedtime", metavar="HOUR|off", help="hour (0-23) to switch the motion sensor off until a button press")
@@ -256,7 +250,8 @@ def register(sub, common) -> None:
     s.set_defaults(func=cmd_badge)
 
     s = sub.add_parser("alarm", parents=[common], help="change the daily alarm / hourly chime")
-    s.add_argument("state", nargs="?", metavar="on|off")
+    s.add_argument("state", nargs="?", metavar="on|off",
+                   help="the alarm's on/off byte; the watch rings on its --days (use --days none to be sure)")
     s.add_argument("--time", metavar="HH:MM")
     s.add_argument("--days", metavar="DAYS", help="mon,wed,fri | daily | weekdays | weekends | none")
     s.add_argument("--snooze", metavar="on|off")

@@ -19,7 +19,7 @@ Confirmed: **lib** = tested against captured frames only · **watch** = tested o
 | Firmware detection; unknown firmware = read-only (`--force-firmware`, exit code 5) | ✅ (not in app) | every command | `0x2A` | lib | 5 |
 | Works on hardware 01.04.00 / 02.02.00 (same handlers as 01.05.00) | 🟡 firmware-identical, untested on a watch | every command | – | firmware | 5 |
 | Backup of all settings | ✅ (not in app) | `ollee backup` | all reads | watch 01.05.0000.01.11 | 1 |
-| Sync time + timezone + location | ✅ (layout = golden vector) | `ollee sync [--lat --lon --save-location] [--badge N]` | `0x23` | watch 01.05.0000.01.11 | 2 |
+| Sync time + timezone + location | ✅ (read back via 0x24) | `ollee sync [--lat --lon --save-location] [--badge N]` | `0x23` | watch 01.05.0000.01.11 | 2 |
 | Set alarm, days, chime hours, snooze, tone, test tone | ✅ incl. `--test` (plays the tone) | `ollee alarm [on\|off] --time --days --chime --chime-hours --snooze --tone --test` | `0x25` | watch 01.05.0000.01.11 | 2 |
 | Quick timer, 10 interval slots, start | ✅ incl. `--start` (read-back status byte 00 → 02 when running); always sets all 10 slots | `ollee timer --quick --slots --start` | `0x26` | watch 01.05.0000.01.11 | 2 |
 | World time offset (keeps labels) | ✅ | `ollee worldtime +9` | `0x34` | watch 01.05.0000.01.11 | 2 |
@@ -34,6 +34,9 @@ Confirmed: **lib** = tested against captured frames only · **watch** = tested o
 | Remote actions (light, clock, name tag, alarm, steps) | ✅ (the name tag's ack is released by a follow-up read) | `ollee button ACTION` | `0x38` | watch 01.05.0000.01.11 | 2 |
 | Several commands, one connection | ✅ (not in app) | `ollee batch` | – | watch 01.05.0000.01.11 | 2 |
 | Auto-backup before first write | ✅ (not in app) | every write command | – | watch 01.05.0000.01.11 | 2 |
+| One-shot app-style sync: time, location, weather, history to CSV | ✅ | `ollee sync --all` | `0x23`, `0x3A`, `0x28` | watch 01.05.0000.01.11 | 8 |
+| Sun & Moon time offset | ✅ (remembered like the location) | `ollee sync --sunmoon-offset MIN\|none` | `0x23` last u16 | lib | 8 |
+| Settings named from the firmware (auto return, face animation, counter/stopwatch log, sync beep, step correction, double flick, …) | ✅ experimental names (write + read-back tested) | `ollee settings --<name> on\|off` | `0x33` bits 1, 10–12, 14, 15, 17, 19, 22, 23 | watch 01.05.0000.01.11 | 8 |
 | Read watch clock + drift vs PC | ✅ (not in app) | `ollee get clock` | `0x24` | watch 01.05.0000.01.11 | 4 |
 | Multi-Alarm face: 5 slots (time, off / on every day / once, sound) | ✅ | `ollee multialarm [N on\|off\|once --time --sound]` | `0x25`/`0x2B` bytes 13–32 | watch 01.05.0000.01.11 | 4 |
 | Alarm writes keep the Multi-Alarm slots | ✅ (was a bug: reset to empty) | `ollee alarm …` | `0x25` | watch 01.05.0000.01.11 | 4 |

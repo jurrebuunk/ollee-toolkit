@@ -302,3 +302,19 @@ def test_cli_timer_keeps_last_written_slots(capsys):
     assert out["timer"]["sent"].replace(" ", "")[8:24] == "3c0000001e000000"  # 60 s, 30 s
     code, out = run(capsys, "timer", "--slots", "none")
     assert code == 0 and out["timer"]["sent"].replace(" ", "")[8:] == "00" * 40
+
+
+async def test_alarm_readback_ignores_rings_today_byte():
+    """Quirk alarm_reads_rings_today: the watch replaces byte 0 of the read with 'rings today'."""
+    link = FakeLink()
+    orig_persist = link._persist
+
+    def persist(target, payload):
+        orig_persist(target, payload)
+        if target == 0x25:
+            r = bytearray(link.replies[0x2B]); r[0] ^= 1; link.replies[0x2B] = bytes(r)
+
+    link._persist = persist
+    async with OlleeWatch(link) as w:
+        res = await w.alarm.set(time="06:30")
+        assert res["verified"] is True

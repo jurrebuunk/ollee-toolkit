@@ -22,8 +22,11 @@ def decode_alarm(p: bytes) -> Decoded:
     if w := too_short(p, 11):
         return w
     hour_mask = p[8] | (p[9] << 8) | (p[10] << 16)
+    # quirk alarm_reads_rings_today: byte 0 of the READ is "today is in the day mask", computed by the
+    # watch (0x08015608 -> 0x08015ae8), not the on/off byte that 0x25 wrote. "enabled" keeps the old key.
     return {
         "enabled": bool(p[0]),
+        "rings_today": bool(p[0]),
         "hourly_chime": bool(p[1]),
         "snooze": bool(p[2]),
         "time": f"{p[3]:02d}:{p[4]:02d}",

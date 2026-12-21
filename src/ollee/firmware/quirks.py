@@ -49,6 +49,18 @@ QUIRKS: list[Quirk] = [
         better="None needed unless a firmware saves and plays in one write.",
     ),
     Quirk(
+        "alarm_reads_rings_today", "Alarm read-back byte 0 is 'rings today', not on/off", since=FW_00_01_11,
+        commands=("alarm", "set_alarm"), kind="decoding",
+        seen="The 0x2B reply copies the stored alarm record but overwrites byte 0 with 'today's weekday is in "
+             "the day mask' (0x08015608 -> 0x08015ae8). Found 2026-12-21 when a Monday-only alarm read 01 on a "
+             "Monday and 00 on Friday/Sunday. The ring check (0x08015b70) also tests the weekday against the day "
+             "mask; whether the on/off byte written by 0x25 is used at all is not known.",
+        workaround="Read-back checks of 0x25 ignore byte 0; `get alarm` adds rings_today (same value). To be sure "
+                   "an alarm can't ring, set its days to none.",
+        better="Find where (if anywhere) the stored byte 0 is read, or test on the watch whether an alarm with "
+               "on/off = 0 still rings on a day in its mask.",
+    ),
+    Quirk(
         "timer_slots_write_only", "Interval timer slots can't be read back", since=FW_00_01_11,
         tracker="https://github.com/jurrebuunk/ollee-toolkit/issues/4",
         commands=("set_timers", "timer"), kind="limitation",

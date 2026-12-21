@@ -9,10 +9,11 @@ import time
 
 import ollee.ops
 from ollee.features import local_utc_offset
+from ollee.extras import open_meteo
 from ollee.firmware.codecs import clock
 
-from ..common import EXIT_OK, EXIT_USAGE, CliError, add_write_options, connect, emit_write, load_config, \
-    save_config
+from ..common import EXIT_OK, EXIT_USAGE, CliError, add_write_options, connect, data_dir, emit_write, \
+    load_config, save_config
 
 
 async def cmd_sync(args) -> int:
@@ -26,13 +27,32 @@ async def cmd_sync(args) -> int:
     if args.save_location:
         cfg["location"] = [lat, lon]
         save_config(cfg)
+    # the sun/moon offset is sent with every sync, so it is remembered like the location
+    if args.sunmoon_offset is not None:
+        cfg["sunmoon_offset_min"] = None if args.sunmoon_offset.lower() == "none" else int(args.sunmoon_offset)
+        if not args.dry_run:
+            save_config(cfg)
+    sunmoon = cfg.get("sunmoon_offset_min")
+    payload = clock.encode_clock(int(time.time()), local_utc_offset(), lat, lon, sunmoon)  # validates first
     if args.dry_run:
-        payload = clock.encode_clock(int(time.time()), local_utc_offset(), lat, lon)
         emit_write(args, {"clock": {"dry_run": True, "target": "0x23", "would_send": payload.hex(" ")}})
         return EXIT_OK
+    forecast, notes = None, []
+    if args.all:
+        try:
+            forecast = open_meteo.fetch_open_meteo(lat, lon)
+        except OSError as e:
+            notes.append(f"weather skipped: Open-Meteo request failed ({e})")
     async with connect(args) as w:
-        res = await ollee.ops.sync(w, lat=lat, lon=lon, badge=args.badge,
-                                   normal_labels=cfg.get("weekday_labels"))
+        if args.all:
+            res = await ollee.ops.sync_all(w, lat=lat, lon=lon, forecast=forecast,
+                                           history_path=data_dir() / "steps.csv", badge=args.badge,
+                                           normal_labels=cfg.get("weekday_labels"), sunmoon_offset_min=sunmoon)
+        else:
+            res = await ollee.ops.sync(w, lat=lat, lon=lon, badge=args.badge,
+                                       normal_labels=cfg.get("weekday_labels"), sunmoon_offset_min=sunmoon)
+    if notes:
+        res["notes"] = notes
     emit_write(args, res)
     return EXIT_OK
 
@@ -56,6 +76,11 @@ def register(sub, common) -> None:
     s.add_argument("--lon", type=float)
     s.add_argument("--save-location", action="store_true", help="remember --lat/--lon for next time")
     s.add_argument("--badge", type=int, metavar="N", help="also set the notification badge (0 clears)")
+    s.add_argument("--sunmoon-offset", metavar="MIN|none",
+                   help="shift the Sun & Moon face's times by MIN minutes (remembered; none = no shift)")
+    s.add_argument("--all", action="store_true",
+                   help="also send the Open-Meteo forecast (only lat/lon is sent) and save the history to CSV "
+                        "(nothing is deleted)")
     add_write_options(s)
     s.set_defaults(func=cmd_sync)
 

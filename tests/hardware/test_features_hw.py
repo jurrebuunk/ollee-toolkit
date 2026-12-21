@@ -149,3 +149,15 @@ async def test_press_mode_then_back_to_clock(watch):
     assert r["down"]["ack"] is not None and r["up"]["ack"] is not None
     r = await watch.button.event("mode", "hold")
     assert r["ack"] is not None
+
+
+async def test_new_named_bits_round_trip(watch):
+    """Flip every 0.8 named bit, verify in the same connection, put the original bytes back."""
+    from ollee.firmware.codecs import config as cfg
+    orig = await watch.read_payload("config")
+    cur = cfg.decode_config(orig)
+    new = ["auto_return", "heart_rate_auto", "face_animation", "timeout_to_clock", "counter_log", "stopwatch_log",
+           "sync_beep", "step_correction", "double_flick", "alarm_motion"]
+    r = await watch.settings.set(named={n: not cur[n] for n in new})
+    assert r["verified"] is True and all(r["after"][n] is (not cur[n]) for n in new)
+    assert (await watch.write_verified(T("set_config"), orig))["verified"] is True

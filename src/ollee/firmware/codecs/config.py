@@ -68,17 +68,31 @@ BIT_NOTES = {
     30: "no code reads it",
     31: "no code reads it",
 }
-# bits whose effect the firmware code shows clearly enough to name in the API/CLI
-NAMED_BITS = {
-    "motion_sensor": 0,
-    "mute": 4,
-    "goal_sound": 5,
-    "temperature_log": 2,
-    "lift_to_light": 16,
-    "flash_on_alarm": 20,
-    "night_mode": 24,
-    "random_backlight": 26,
+# Named settings bits: name -> (bit, help, experimental). "Experimental" = the effect is read from
+# the firmware code but the name is ours (the official app's wording is not known).
+SETTINGS = {
+    "motion_sensor": (0, "motion sensor (steps, gestures)", False),
+    "auto_return": (1, "return to the clock face after a while on another face (bit 1 cleared)", True),
+    "temperature_log": (2, "log the temperature hourly into the history", False),
+    "mute": (4, "silence button beeps (alarms still sound)", False),
+    "goal_sound": (5, "play a sound when the daily step goal is reached", False),
+    "heart_rate_auto": (10, "Heart Rate face uses its 5/10/20/30 setting and the wrist gesture", True),
+    "face_animation": (11, "scrolling animation when switching faces", True),
+    "timeout_to_clock": (12, "go back to the clock face (with a beep) on the timeout event", True),
+    "counter_log": (14, "Counter face: save the count to the history when clearing it", True),
+    "stopwatch_log": (15, "Stopwatch: save the time to the history", True),
+    "lift_to_light": (16, "light up on the wrist gesture (clock face)", False),
+    "sync_beep": (17, "beep when the watch wakes its Bluetooth for a sync", True),
+    "step_correction": (19, "count each sensor step x0.52", True),
+    "flash_on_alarm": (20, "flash the light while an alarm or timer rings", False),
+    "double_flick": (22, "double wrist flick on the clock face (likely the Favorite Glance)", True),
+    "alarm_motion": (23, "run the motion-sensor handler while the alarm rings", True),
+    "night_mode": (24, "after sunset: mute beeps; lift-to-light only at night", False),
+    "random_backlight": (26, "random backlight colour each time", False),
 }
+# bits where "on" means the bit is CLEAR (the firmware tests for the bit being off)
+INVERTED = {"auto_return"}
+NAMED_BITS = {name: bit for name, (bit, _, _) in SETTINGS.items()}
 BEDTIME_OFFSET = 14
 CLOCK_FORMAT_OFFSET = 13
 CLOCK_FORMATS = {0: "watch", 1: "12h", 2: "24h"}  # "watch" = switchable with the clock face's button
@@ -99,7 +113,7 @@ def decode_config(p: bytes) -> Decoded:
         out["backlight_rgb"] = f"#{p[b + 1]:02x}{p[b + 2]:02x}{p[b + 3]:02x}"
     out["ble_always_on_probably"] = bool(mask >> BIT_BLE_ALWAYS_ON_PROBABLY & 1)
     out["bits_set"] = [i for i in range(32) if mask >> i & 1]
-    out.update({name: bool(mask >> bit & 1) for name, bit in NAMED_BITS.items()})
+    out.update({name: bool(mask >> bit & 1) ^ (name in INVERTED) for name, bit in NAMED_BITS.items()})
     code = mask >> 7 & 7
     out["light_code"] = code
     out["light_seconds"] = LIGHT_SECONDS.get(code)

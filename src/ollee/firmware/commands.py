@@ -58,7 +58,7 @@ COMMANDS: list[Command] = [
             confidence="watch", help="next pending step record"),
     # -- writes (read-back through ``readback``) ---------------------------------------------------
     Command(0x25, "set_alarm", "write", since=FW_00_01_11, readback="alarm", expected=alarm.expected_readback,
-            restore=True, confidence="watch", help="alarm + hourly chime + 5 Multi-Alarm slots (33 bytes)",
+            readback_ignore=(0,), restore=True, confidence="watch", help="alarm + hourly chime + 5 Multi-Alarm slots (33 bytes)",
             evidence="handler 0x0800fa98"),
     Command(0x26, "set_timers", "write", since=FW_00_01_11, readback="timer", expected=timer.expected_readback,
             confidence="watch", help="quick timer + 10 interval slots (+ start)"),

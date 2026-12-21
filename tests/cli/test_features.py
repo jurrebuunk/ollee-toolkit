@@ -290,3 +290,42 @@ async def test_nametag_press_ack_released_by_kick_read():
         res = await w.button.press("nametag")
         assert res["note"].startswith("ack released") and res["sent"] == "03 00 00"
         assert (await w.status())["firmware"]  # the kick's own reply did not confuse later reads
+
+
+# -- 0.8: all understood bits named, sun/moon offset, sync --all ----------------------------------
+def test_all_understood_bits_are_named_and_auto_return_is_inverted():
+    from ollee.firmware.codecs import config as cfg
+    assert len(cfg.NAMED_BITS) == 18 and cfg.NAMED_BITS["double_flick"] == 22
+    d = cfg.decode_config(REAL_CONFIG)  # mask 0x024e742d: bit 1 clear -> auto_return on
+    assert d["auto_return"] is True and d["step_correction"] is True and d["counter_log"] is True
+
+
+def test_cli_settings_auto_return_off_sets_bit_1(capsys):
+    code, out = run(capsys, "settings", "--auto-return", "off", "--double-flick", "on")
+    assert code == 0 and out["config"]["after"]["auto_return"] is False and out["config"]["after"]["double_flick"]
+    mask = int(out["config"]["after"]["settings_mask"], 16)
+    assert mask >> 1 & 1 and mask >> 22 & 1
+
+
+def test_sunmoon_offset_in_clock_payload():
+    p = clock.encode_clock(1_765_000_000, 3600, 52.0, 6.3, sunmoon_offset_min=-30)
+    assert p[-2:] == (0xFFE2).to_bytes(2, "little")
+    assert clock.encode_clock(1_765_000_000, 3600, 52.0, 6.3)[-2:] == b"\xff\xff"
+    with pytest.raises(ValueError):
+        clock.encode_clock(1_765_000_000, 3600, 52.0, 6.3, sunmoon_offset_min=-1)
+
+
+def test_cli_sync_all(capsys, monkeypatch, tmp_path):
+    days = [{"date": "2026-12-21", "high": 4, "low": -1, "condition": "rain"}]
+    monkeypatch.setattr("ollee.extras.open_meteo.fetch_open_meteo", lambda lat, lon: days)
+    code, out = run(capsys, "sync", "--lat", "52.0", "--lon", "6.3", "--sunmoon-offset", "15", "--all")
+    assert code == 0 and out["clock"]["sunmoon_offset_min"] == 15
+    assert out["weather"]["forecast"][0]["condition"] == "rain" and out["history"]["cleared"] is False
+    code, out = run(capsys, "sync", "--lat", "52.0", "--lon", "6.3")
+    assert out["clock"]["sunmoon_offset_min"] == 15  # remembered
+
+
+def test_cli_sync_all_plain_text(capsys, monkeypatch):
+    monkeypatch.setattr("ollee.extras.open_meteo.fetch_open_meteo", lambda lat, lon: [])
+    assert main(["sync", "--lat", "52.0", "--lon", "6.3", "--all", "--fake"]) == 0
+    assert "clock:" in capsys.readouterr().out

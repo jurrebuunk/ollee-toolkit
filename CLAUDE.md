@@ -313,3 +313,13 @@ hand-maintained parts in `docs/status.toml`. Keep it current: after any change r
 the RE-ANSWERS-2.md skeleton; its Q1 notes (motion sensor ID 0x47 at reg 0x0F) are in FINDINGS. Settled by
 Claude: bit 11 face-change animation, 17 sync beep, 19 step correction x0.5188, 22 double wrist gesture,
 stopwatch records in ms. Open: bits 3, 21, 27; weather "d" view.
+
+## 0.8.0b1, 2026-12-21
+
+All understood settings bits are `settings` flags, generated from `config.SETTINGS` (bit, help,
+experimental). `auto_return` is inverted (on = bit 1 clear). `sync --sunmoon-offset` is remembered in
+config.json, because every sync sends it. `sync --all` = ops.sync_all: clock, Open-Meteo forecast, and
+history saved to CSV without clearing. New quirk: the 0x2B read's byte 0 is "rings today" (0x08015ae8),
+not the on/off byte; Command.readback_ignore=(0,) for set_alarm. Before this, `get alarm` enabled=True
+on a Monday was mistaken for the alarm having been switched on. First release: v0.8.0b1, a GitHub
+pre-release (not PyPI); the CLI contract may still change before 1.0.
