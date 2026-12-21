@@ -103,6 +103,3 @@ SAFETY_REASON = {
     "commit_activity": "COMMIT_ACTIVITY: deletes the step history stored on the watch",
 }
 
-# Older names still accepted by `ollee get NAME`, the API and old backups.
-ALIASES = {"temperature": "nametag", "unknown_30": "face_settings", "unknown_29": "show_screen",
-           "unknown_39": "connection_interval"}

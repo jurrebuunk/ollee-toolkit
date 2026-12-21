@@ -21,10 +21,6 @@ from __future__ import annotations
 
 from ._bytes import Decoded, be, too_short
 
-BIT_AUTOSLEEP = 6
-# flipped on (and nothing else) when the user enabled "BLE always on" in the
-# official app between two reads on 2026-12-18 - likely, not proven
-BIT_BLE_ALWAYS_ON_PROBABLY = 13
 AUTOSLEEP_PERIODS = (5, 10, 30, 60, 120)
 BACKLIGHT_OFFSET = 8  # FF RR GG BB (benjaminali.com write-up, openOllee)
 DIM_OFFSET = 12
@@ -78,9 +74,11 @@ SETTINGS = {
     "gestures": (3, "motion gestures: tilt to wake and tap (app: CONFIG_ACCEL_GESTURE)", False),
     "mute": (4, "mute watch beeps; alarm and timer still sound (app: CONFIG_AUDIO_DISABLE)", False),
     "goal_sound": (5, "chime when the daily step goal is reached (app: CONFIG_PEDOMETER_BEEP)", False),
+    "autosleep": (6, "turn the screen off after the auto-sleep period (app: CONFIG_AUTOSLEEP_ON)", False),
     "heart_rate_tilt": (10, "tilt gesture starts/stops a heart-rate measurement (app: CONFIG_PULSE_TILT)", False),
     "face_animation": (11, "animations between watch faces (app: CONFIG_ANIMATE_ENABLE)", False),
     "hold_for_home": (12, "hold MODE to jump to the clock face (app: CONFIG_HOLD_FOR_HOME)", False),
+    "ble_always_on": (13, "Bluetooth always on, needed for background syncs (app: CONFIG_BLE_CONTINUOUS)", False),
     "counter_log": (14, "store Counter values as events when clearing (app: CONFIG_EVENT_COUNTER)", False),
     "stopwatch_log": (15, "store Stopwatch times as events (app: CONFIG_EVENT_STOPWATCH)", False),
     "lift_to_light": (16, "tilt to turn the backlight on, clock face only; costs battery (app: CONFIG_LIGHT_TILT)", False),
@@ -96,10 +94,6 @@ SETTINGS = {
     "screensaver": (27, "show the name tag on the clock face after 30 s without input; not with auto sleep "
                         "(app: CONFIG_SCREENSAVER)", False),
 }
-# pre-0.9 names, still accepted
-SETTING_ALIASES = {"heart_rate_auto": "heart_rate_tilt", "timeout_to_clock": "hold_for_home",
-                   "sync_beep": "bluetooth_chime", "step_correction": "step_accuracy",
-                   "double_flick": "favorite_glance", "alarm_motion": "flip_snooze"}
 # bits where "on" means the bit is CLEAR (the firmware tests for the bit being off)
 INVERTED = {"auto_return"}
 NAMED_BITS = {name: bit for name, (bit, _, _) in SETTINGS.items()}
@@ -115,13 +109,11 @@ def decode_config(p: bytes) -> Decoded:
     mask = be(p[0:4])
     out: Decoded = {
         "settings_mask": f"0x{mask:08x}",
-        "autosleep": bool(mask >> BIT_AUTOSLEEP & 1),
         "autosleep_seconds": be(p[4:8]),
     }
     b = BACKLIGHT_OFFSET
     if len(p) >= b + 4 and p[b] == 0xFF:
         out["backlight_rgb"] = f"#{p[b + 1]:02x}{p[b + 2]:02x}{p[b + 3]:02x}"
-    out["ble_always_on_probably"] = bool(mask >> BIT_BLE_ALWAYS_ON_PROBABLY & 1)
     out["bits_set"] = [i for i in range(32) if mask >> i & 1]
     out.update({name: bool(mask >> bit & 1) ^ (name in INVERTED) for name, bit in NAMED_BITS.items()})
     code = mask >> 7 & 7
@@ -129,13 +121,10 @@ def decode_config(p: bytes) -> Decoded:
     out["light_seconds"] = LIGHT_SECONDS.get(code)
     if len(p) > CLOCK_FORMAT_OFFSET:
         out["clock_format"] = CLOCK_FORMATS.get(p[CLOCK_FORMAT_OFFSET], "watch")
-    for i, key in ((DIM_OFFSET, "backlight_dim"), (13, "byte_7c"), (14, "byte_c0")):
-        if len(p) > i:
-            out[key] = p[i]
+    if len(p) > DIM_OFFSET:
+        out["backlight_dim"] = p[DIM_OFFSET]
     if len(p) > BEDTIME_OFFSET:
         out["bedtime_hour"] = p[BEDTIME_OFFSET] - 1 if 1 <= p[BEDTIME_OFFSET] <= 24 else None
-    if len(p) > 15:
-        out["extra"] = p[15:].hex(" ")
     return out
 
 
@@ -153,7 +142,6 @@ def parse_rgb(s: str) -> tuple[int, int, int]:
 def apply_config(
     raw: bytes,
     *,
-    autosleep: bool | None = None,
     autosleep_seconds: int | None = None,
     backlight: tuple[int, int, int] | None = None,
     dim: int | None = None,
@@ -165,10 +153,6 @@ def apply_config(
     if len(raw) < 8:
         raise ValueError(f"config read-back too short ({len(raw)} bytes), refusing to write")
     out = bytearray(raw)
-    if autosleep is not None:
-        mask = be(out[0:4])
-        mask = mask | (1 << BIT_AUTOSLEEP) if autosleep else mask & ~(1 << BIT_AUTOSLEEP)
-        out[0:4] = mask.to_bytes(4, "big")
     if autosleep_seconds is not None:
         if autosleep_seconds not in AUTOSLEEP_PERIODS:
             raise ValueError(f"auto-sleep seconds must be one of {AUTOSLEEP_PERIODS}")

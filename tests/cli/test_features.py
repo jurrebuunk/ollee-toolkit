@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from ollee import FakeLink, OlleeWatch, UnsafeTarget, ops
+from ollee import FakeLink, Watch, UnsafeTarget, ops
 from ollee.firmware.codecs import alarm, clock, config, databank, face_settings, weather
 from ollee.extras import open_meteo
 from ollee_cli.main import main
@@ -32,11 +32,11 @@ def run(capsys, *argv):
 # -- safety --------------------------------------------------------------------------------
 def test_system_command_0x20_is_refused():
     async def go():
-        async with OlleeWatch(FakeLink(), timeout=0.2) as w:
+        async with Watch(FakeLink(), timeout=0.2) as w:
             with pytest.raises(UnsafeTarget):
                 await w.request(0x20, b"\x01")
             with pytest.raises(UnsafeTarget):
-                await w.send_no_wait(0x20, b"\x03")
+                await w.write(0x20, b"\x03")
     asyncio.run(go())
 
 
@@ -110,8 +110,7 @@ def test_clock_read():
 
 
 def test_face_settings():
-    assert face_settings.decode_face_settings(REAL_30) == {"step_goal": 100, "steps_setting": 100,
-                                                           "heart_rate_setting": 20}
+    assert face_settings.decode_face_settings(REAL_30) == {"step_goal": 100, "heart_rate_setting": 20}
     assert face_settings.apply_face_settings(REAL_30, step_goal=9000) == bytes.fromhex("0000232814")
     assert face_settings.apply_face_settings(REAL_30, heart_rate=5) == bytes.fromhex("0000006405")
     with pytest.raises(ValueError):
@@ -120,7 +119,7 @@ def test_face_settings():
 
 def test_config_tail_and_bits():
     d = config.decode_config(REAL_CONFIG)
-    assert d["backlight_dim"] == 0 and d["byte_7c"] == 0 and d["byte_c0"] == 2 and 13 in d["bits_set"]
+    assert d["backlight_dim"] == 0 and d["clock_format"] == "watch" and d["bedtime_hour"] == 1 and d["ble_always_on"]
     p = config.apply_config(REAL_CONFIG, dim=3, bits={13: False, 1: True})
     assert p[12] == 3 and p[13:] == REAL_CONFIG[13:] and p[4:12] == REAL_CONFIG[4:12]
     assert int.from_bytes(p[:4], "big") == (0x024E742D & ~(1 << 13)) | 2
@@ -133,8 +132,6 @@ def test_cli_get_new_registers(capsys):
     code, out = run(capsys, "get", "clock", "face_settings", "databank", "alarm")
     assert code == 0 and out["clock"]["utc_offset_seconds"] == 3600
     assert out["databank"]["entries"][0]["text"] == "Hello" and len(out["alarm"]["multi_alarm"]) == 5
-    code, out = run(capsys, "get", "unknown_30")  # old name still works
-    assert code == 0 and "heart_rate_setting" in out
 
 
 def test_cli_multialarm(capsys):
@@ -170,13 +167,12 @@ def test_cli_weather_facesettings_backlight_settings(capsys):
     assert run(capsys, "settings", "--bit", "18=on")[0] == 2
 
 
-def test_restore_includes_new_registers_and_old_key():
+def test_restore_includes_new_registers():
     async def go():
         link = FakeLink()
-        async with OlleeWatch(link, timeout=0.5) as w:
+        async with Watch(link, timeout=0.5) as w:
             snap = await w.backup()
-            snap["registers"]["unknown_30"] = snap["registers"].pop("face_settings")
-            snap["registers"]["unknown_30"]["raw"] = "00 00 00 64 05"
+            snap["registers"]["face_settings"]["raw"] = "00 00 00 64 05"
             snap["registers"]["databank"]["raw"] = bytes(220).hex(" ")
             res = await ops.restore(w, snap)
             assert set(res["changed"]) == {"face_settings", "databank"}
@@ -197,8 +193,8 @@ def test_config_named_bits_and_bedtime():
         cfg.apply_config(REAL_CONFIG, bedtime_hour=24)
 
 
-def test_multialarm_once_and_alias():
-    p = alarm.apply_slot(REAL_ALARM, 1, state="os", time="7:00")
+def test_multialarm_once():
+    p = alarm.apply_slot(REAL_ALARM, 1, state="once", time="7:00")
     assert p[13:17] == bytes([7, 0, 2, 0])
     assert alarm.decode_alarm(alarm.expected_readback(p))["multi_alarm"][0]["state"] == "once"
 
@@ -295,13 +291,13 @@ async def test_nametag_press_ack_released_by_kick_read():
 # -- 0.8: all understood bits named, tide interval, sync --all ----------------------------------
 def test_all_understood_bits_are_named_and_auto_return_is_inverted():
     from ollee.firmware.codecs import config as cfg
-    assert len(cfg.NAMED_BITS) == 21 and cfg.NAMED_BITS["favorite_glance"] == 22
+    assert len(cfg.NAMED_BITS) == 23 and cfg.NAMED_BITS["favorite_glance"] == 22
     d = cfg.decode_config(REAL_CONFIG)  # mask 0x024e742d: bit 1 clear -> auto_return on
     assert d["auto_return"] is True and d["step_accuracy"] is True and d["counter_log"] is True
 
 
 def test_cli_settings_auto_return_off_sets_bit_1(capsys):
-    code, out = run(capsys, "settings", "--auto-return", "off", "--double-flick", "on")
+    code, out = run(capsys, "settings", "--auto-return", "off", "--favorite-glance", "on")
     assert code == 0 and out["config"]["after"]["auto_return"] is False and out["config"]["after"]["favorite_glance"]
     mask = int(out["config"]["after"]["settings_mask"], 16)
     assert mask >> 1 & 1 and mask >> 22 & 1

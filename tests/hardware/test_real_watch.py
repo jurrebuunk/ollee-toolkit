@@ -15,7 +15,7 @@ import time
 import pytest
 import pytest_asyncio
 
-from ollee import OlleeWatch, UnsafeTarget
+from ollee import Watch, UnsafeTarget
 from ollee.transport import NUS_SERVICE
 from ollee.firmware.codecs import alarm as alarm_codec, config as config_codec
 

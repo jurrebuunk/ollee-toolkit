@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from ollee import FakeLink, OlleeWatch, WriteMismatch, ops, protocol
+from ollee import FakeLink, Watch, WriteMismatch, ops, protocol
 from ollee.firmware.codecs import alarm, button, clock, config, faces, nametag, timer, weekdays
 from ollee_cli.main import main
 from ollee.firmware.codecs import faces as faces_codec
@@ -33,15 +33,15 @@ def test_clock_matches_golden_vector():
 
 
 def test_alarm_roundtrip_real_payload():
-    p = alarm.apply_alarm(REAL_ALARM)
-    assert len(p) == 33 and alarm.expected_readback(p) == REAL_ALARM
+    p = alarm.apply_alarm(REAL_ALARM)  # byte 0 follows the days; the watch reads back 'rings today' there
+    assert len(p) == 33 and alarm.expected_readback(p)[1:] == REAL_ALARM[1:]
 
 
 def test_alarm_changes():
-    p = alarm.apply_alarm(REAL_ALARM, enabled=True, time="07:30", days=alarm.parse_days("weekdays"),
+    p = alarm.apply_alarm(REAL_ALARM, time="07:30", days=alarm.parse_days("weekdays"),
                           chime_hours=alarm.parse_hours("6-19"))
     d = alarm.decode_alarm(alarm.expected_readback(p))
-    assert d["enabled"] and d["time"] == "07:30" and d["days"] == ["Mon", "Tue", "Wed", "Thu", "Fri"]
+    assert p[0] == 1 and d["time"] == "07:30" and d["days"] == ["Mon", "Tue", "Wed", "Thu", "Fri"]
     assert d["chime_hours"] == list(range(6, 20)) and p[8] == 0 and p[12] == 0xFF
     assert alarm.encode_alarm(d, play_now=True)[8] == 1
 
@@ -57,7 +57,7 @@ def test_alarm_parsers():
 
 
 def test_config_rmw_keeps_other_bytes():
-    p = config.apply_config(REAL_CONFIG, backlight=(255, 136, 0), autosleep=True, autosleep_seconds=30)
+    p = config.apply_config(REAL_CONFIG, backlight=(255, 136, 0), bits={6: True}, autosleep_seconds=30)
     assert p[8:12] == bytes([0xFF, 255, 136, 0]) and p[12:] == REAL_CONFIG[12:]
     assert int.from_bytes(p[0:4], "big") == int.from_bytes(REAL_CONFIG[0:4], "big") | 0x40
     assert int.from_bytes(p[4:8], "big") == 30
@@ -111,7 +111,7 @@ def test_button():
 # -- library writes against the fake ---------------------------------------------------
 async def test_write_verified_and_mismatch():
     link = FakeLink()
-    async with OlleeWatch(link) as w:
+    async with Watch(link) as w:
         r = await w.write_verified(T("set_nametag"), nametag.encode_nametag("HI"))
         assert r["verified"] and r["after"]["text"] == "HI    "
         link._persist = lambda *a: None  # watch "ignores" the next write
@@ -120,7 +120,7 @@ async def test_write_verified_and_mismatch():
 
 
 async def test_auto_backup_once_before_first_write(tmp_path):
-    async with OlleeWatch(FakeLink()) as w:
+    async with Watch(FakeLink()) as w:
         state = ops.enable_auto_backup(w, tmp_path)
         await w.write_verified(T("set_nametag"), b"A     ")
         await w.write_verified(T("set_nametag"), b"B     ")
@@ -131,12 +131,12 @@ async def test_auto_backup_once_before_first_write(tmp_path):
 
 async def test_sync_keeps_world_time_and_sets_badge():
     link = FakeLink()
-    async with OlleeWatch(link) as w:
+    async with Watch(link) as w:
         r = await ops.sync(w, lat=52.37, lon=4.9, badge=3, now=1783729820, utc_offset_s=3600)
         assert r["clock"]["utc_offset"] == "+1:00"
         wd = await w.read("weekdays")
         assert wd["world_time_offset"] == "+9:00" and wd["weekday_labels"] == ["3 "] * 7
-        await ops.set_badge(w, 0)
+        await w.weekdays.set_badge(0)
         assert (await w.read("weekdays"))["weekday_labels"][0] == "MO"
     clock_frames = [f for f in link.writes if f.target == 0x23]
     assert clock_frames[0].payload == clock.encode_clock(1783729820, 3600, 52.37, 4.9)
@@ -144,7 +144,7 @@ async def test_sync_keeps_world_time_and_sets_badge():
 
 async def test_restore_writes_only_differences():
     link = FakeLink()
-    async with OlleeWatch(link) as w:
+    async with Watch(link) as w:
         snap = await w.backup()
         await w.write_verified(T("set_nametag"), b"XX    ")
         dry = await ops.restore(w, snap, dry_run=True)
@@ -157,12 +157,12 @@ async def test_restore_writes_only_differences():
 async def test_save_steps_then_clear(tmp_path):
     link = FakeLink()
     path = tmp_path / "steps.csv"
-    async with OlleeWatch(link) as w:
-        r = await ops.save_steps(w, path)
+    async with Watch(link) as w:
+        r = await w.steps.save(path)
         assert r["read"] == 2 and r["new_in_file"] == 2 and not r["cleared"]
         assert all(f.target != 0x2D for f in link.writes)
-    async with OlleeWatch(link) as w:
-        r = await ops.save_steps(w, path, clear=True)
+    async with Watch(link) as w:
+        r = await w.steps.save(path, clear=True)
         assert r["new_in_file"] == 0 and r["cleared"] and r["pending_after"] == 0
     assert len(path.read_text().strip().splitlines()) == 3  # header + 2 records, no duplicates
 
@@ -258,7 +258,7 @@ async def test_writes_are_not_retried_and_late_acks_are_swallowed():
         await orig_write(data)
 
     link.write = silent_first
-    async with OlleeWatch(link, timeout=0.05, retries=2, detect=False) as w:
+    async with Watch(link, timeout=0.05, retries=2, detect=False) as w:
         from ollee import WatchTimeout
         with pytest.raises(WatchTimeout):
             await w.write(T("remote_button"), b"\x03\x00\x00")
@@ -279,19 +279,9 @@ async def test_reads_are_still_retried():
             await orig_write(data)
 
     link.write = drop_first
-    async with OlleeWatch(link, timeout=0.05, retries=1, detect=False) as w:
+    async with Watch(link, timeout=0.05, retries=1, detect=False) as w:
         assert (await w.status())["firmware"]
     assert len(sent) == 2
-
-
-async def test_send_no_wait_swallows_the_late_ack():
-    link = FakeLink()
-    async with OlleeWatch(link) as w:
-        await w.send_no_wait(T("remote_button"), b"\x03\x00\x00")
-        import asyncio
-        await asyncio.sleep(0.01)  # fake acks right away; that ack is swallowed
-        ack = await w.write(T("remote_button"), b"\x00\x03\x00")
-        assert ack.target == 0x58
 
 
 def test_cli_timer_keeps_last_written_slots(capsys):
@@ -315,6 +305,6 @@ async def test_alarm_readback_ignores_rings_today_byte():
             r = bytearray(link.replies[0x2B]); r[0] ^= 1; link.replies[0x2B] = bytes(r)
 
     link._persist = persist
-    async with OlleeWatch(link) as w:
+    async with Watch(link) as w:
         res = await w.alarm.set(time="06:30")
         assert res["verified"] is True

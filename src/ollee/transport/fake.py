@@ -13,9 +13,6 @@ from .. import protocol
 from ..firmware import resolve, samples
 from . import NotifyCallback
 
-# kept for older imports
-CAPTURED_REPLIES = samples.fw_00_01_11.FAKE
-FAKE_ACTIVITY = samples.fw_00_01_11.ACTIVITY
 
 
 class FakeLink:

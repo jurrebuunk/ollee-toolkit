@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from ollee import FakeLink, OlleeWatch, WatchTimeout
+from ollee import FakeLink, Watch, WatchTimeout
 from ollee_cli.main import main
 from ollee.firmware.codecs import alarm as alarm_codec, config as config_codec, faces as faces_codec, timer as timer_codec, version as version_codec, weekdays as weekdays_codec
 
@@ -12,22 +12,22 @@ from ollee.firmware import resolve
 
 
 async def test_status_firmware_and_battery():
-    async with OlleeWatch(FakeLink()) as w:
+    async with Watch(FakeLink()) as w:
         s = await w.status()
     assert s["firmware"] == "01.05.0000.01.11"
     assert s["battery_mv"] == 2843 and s["battery_v"] == 2.843
 
 
 async def test_alarm_decode_from_capture():
-    async with OlleeWatch(FakeLink()) as w:
+    async with Watch(FakeLink()) as w:
         a = await w.read("alarm")
-    assert a["time"] == "23:00" and a["hourly_chime"] and not a["enabled"]
+    assert a["time"] == "23:00" and a["hourly_chime"] and not a["rings_today"]
     assert a["snooze_minutes"] == 5
     assert a["chime_hours"] == list(range(6, 20))
 
 
 async def test_config_weekdays_faces():
-    async with OlleeWatch(FakeLink()) as w:
+    async with Watch(FakeLink()) as w:
         c = await w.read("config")
         wd = await w.read("weekdays")
         f = await w.read("faces")
@@ -49,7 +49,7 @@ def test_negative_world_offset():
 
 
 async def test_backup_has_every_register():
-    async with OlleeWatch(FakeLink()) as w:
+    async with Watch(FakeLink()) as w:
         b = await w.backup()
     assert b["format"] == "ollee-backup/1" and b["firmware"] == "01.05.0000.01.11"
     assert set(b["registers"]) == set(resolve().reads)
@@ -58,7 +58,7 @@ async def test_backup_has_every_register():
 
 
 async def test_timeout_on_silent_target():
-    async with OlleeWatch(FakeLink(), timeout=0.05, retries=0) as w:
+    async with Watch(FakeLink(), timeout=0.05, retries=0) as w:
         with pytest.raises(WatchTimeout):
             await w.request(0x7F)
 
@@ -116,7 +116,7 @@ def test_real_version_split_and_battery():
 
 def test_real_alarm_monday_and_trailer():
     a = alarm_codec.decode_alarm(REAL_ALARM)
-    assert a["time"] == "12:00" and not a["enabled"] and a["snooze"]
+    assert a["time"] == "12:00" and not a["rings_today"] and a["snooze"]
     assert a["days"] == ["Mon"] and a["snooze_minutes"] == 5
     assert a["chime_hours"] == list(range(24))
 
@@ -137,18 +137,18 @@ def test_timer_quick_and_slots():
 
 async def test_activity_reads_without_deleting():
     link = FakeLink()
-    async with OlleeWatch(link) as w:
+    async with Watch(link) as w:
         a = await w.activity()
     assert a["pending_records"] == 2 and not a["committed"]
     assert [r["steps"] for r in a["records"]] == [1234, 567]
     assert all(f.target != 0x2D for f in link.writes)
-    async with OlleeWatch(link) as w:  # still there on the next connection
+    async with Watch(link) as w:  # still there on the next connection
         assert (await w.activity())["pending_records"] == 2
 
 
 async def test_library_refuses_bootloader_and_guards_commit():
     from ollee import UnsafeTarget
-    async with OlleeWatch(FakeLink()) as w:
+    async with Watch(FakeLink()) as w:
         with pytest.raises(UnsafeTarget):
             await w.request(0x21)
         with pytest.raises(UnsafeTarget):
@@ -161,11 +161,6 @@ def test_cli_raw_guards(capsys):
     assert main(["raw", "send", "0x21", "--fake", "--yes-i-know"]) == 2
     assert main(["raw", "read", "0x2d", "--fake"]) == 2
     assert main(["raw", "send", "0x2d", "--fake"]) == 2
-
-
-def test_cli_get_temperature_alias(capsys):
-    assert main(["get", "temperature", "--fake", "--json"]) == 0
-    assert json.loads(capsys.readouterr().out)["text"] == "  54 F"
 
 
 def test_cli_steps_json(capsys):

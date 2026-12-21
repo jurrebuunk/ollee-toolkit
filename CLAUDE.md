@@ -23,7 +23,8 @@ ships Forge firmware. Supported now: firmware 00.01.11; other firmware is read-o
 
 - Firmware knowledge is data: `firmware/commands.py` and `firmware/quirks.py`, each entry with
   `since`/`until`. No per-version inheritance.
-- The codecs' dicts are the `--json` contract. Old names stay accepted (`ALIASES`, old backup keys).
+- The codecs' dicts are the `--json` contract. No backwards compatibility before 1.0: rename freely, no
+  aliases or old keys (the user asked for this); note renames in CHANGELOG.md.
 - Every write: read-modify-write where shared, `--dry-run`, auto-backup, read-back verified.
 - After changing commands, quirks, settings, FEATURES.md or docs/status.toml: `python tools/gen_docs.py`
   (regenerates the command table, docs/QUIRKS.md and the README status block; a test checks it).

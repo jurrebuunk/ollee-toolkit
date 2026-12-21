@@ -15,7 +15,6 @@ from typing import Any
 
 from .firmware import resolve
 from .firmware.codecs import alarm
-from .firmware.commands import ALIASES
 from .watch import Watch
 
 
@@ -92,16 +91,16 @@ async def restore(watch: Watch, backup: dict[str, Any], *, only: list[str] | Non
     fw_now = (await watch.status()).get("firmware")
     if backup.get("firmware") != fw_now and not ignore_firmware:
         raise ValueError(f"backup is from firmware {backup.get('firmware')}, watch runs {fw_now}")
-    old_names = {new: old for old, new in ALIASES.items()}
     plan, results = [], {}
     for n in names:
-        reg = backup["registers"].get(n) or backup["registers"].get(old_names.get(n, ""), {})
+        reg = backup["registers"].get(n, {})
         if "raw" not in reg:
             results[n] = {"skipped": "not in backup"}
             continue
         want = bytes.fromhex(reg["raw"])
         have = await watch.read_payload(n)
-        if have == want:
+        ignore = table[n].readback_ignore  # bytes the watch computes itself (e.g. alarm 'rings today')
+        if all(a == b or i in ignore for i, (a, b) in enumerate(zip(have, want))) and len(have) == len(want):
             results[n] = {"unchanged": True}
             continue
         payload = _restore_payload(n, want)
@@ -112,11 +111,3 @@ async def restore(watch: Watch, backup: dict[str, Any], *, only: list[str] | Non
             results[n] = await watch.write_verified(table[n].target, payload)
     return {"changed": plan, "dry_run": dry_run, "registers": results}
 
-
-# kept for scripts written against 0.4
-async def save_steps(watch: Watch, path: Path, *, clear: bool = False) -> dict[str, Any]:
-    return await watch.steps.save(path, clear=clear)
-
-
-async def set_badge(watch: Watch, count: int, normal_labels: list[str] | None = None) -> dict[str, Any]:
-    return await watch.weekdays.set_badge(count, normal_labels)

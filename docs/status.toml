@@ -70,7 +70,7 @@ items = [
 ]
 
 [[section]]
-title = "Forge support (goal 2)"
+title = "Forge support (goal 2, not counted)"
 items = [
   { name = "BLE service", state = "open", note = "C6FB0001-...; absent on firmware 00.01.11" },
   { name = "push / listen", state = "open" },

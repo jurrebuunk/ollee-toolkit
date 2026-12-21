@@ -13,7 +13,7 @@ class Alarm(Feature):
         return await self._read("alarm")
 
     async def set(self, *, dry_run: bool = False, **changes) -> dict[str, Any]:
-        """Change alarm fields (enabled, time 'HH:MM', days, snooze, snooze_minutes,
+        """Change alarm fields (time 'HH:MM', days (the alarm rings on these; none = off), snooze, snooze_minutes,
         hourly_chime, chime_hours, chime_tone). The Multi-Alarm slots are kept."""
         payload = alarm.apply_alarm(await self._raw("alarm"), **changes)
         return await self._send("set_alarm", payload, dry_run=dry_run)
@@ -31,7 +31,7 @@ class Alarm(Feature):
         alarm_reads_rings_today, confirmed on the watch 2026-12-21), so this clears the days.
         Returns the days it had as ``previous_days`` so a caller can turn it back on."""
         cur = alarm.decode_alarm(await self._raw("alarm"))
-        res = await self.set(enabled=False, days=[], dry_run=dry_run)
+        res = await self.set(days=[], dry_run=dry_run)
         res["previous_days"] = cur.get("days", [])
         return res
 
@@ -39,7 +39,7 @@ class Alarm(Feature):
         """Set the days the alarm rings on (an empty list would keep it silent)."""
         if not days:
             raise ValueError("give the days to ring on (e.g. weekdays)")
-        return await self.set(enabled=True, days=days, dry_run=dry_run)
+        return await self.set(days=days, dry_run=dry_run)
 
 
 class MultiAlarm(Feature):

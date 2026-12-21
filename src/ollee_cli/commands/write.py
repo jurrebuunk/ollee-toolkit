@@ -38,7 +38,6 @@ async def cmd_nametag(args) -> int:
 # -- settings ------------------------------------------------------------------------
 async def cmd_settings(args) -> int:
     changes = {
-        "autosleep": None if args.autosleep is None else _onoff(args.autosleep),
         "autosleep_seconds": args.autosleep_seconds,
         "backlight": None if args.backlight is None else config.parse_rgb(args.backlight),
         "dim": args.dim,
@@ -52,10 +51,7 @@ async def cmd_settings(args) -> int:
     changes["bedtime_hour"] = bedtime
     changes["clock_format"] = args.clock_format
     bits = dict(config.parse_bit(b) for b in args.bit)
-    if args.ble_always_on is not None:
-        bits[config.BIT_BLE_ALWAYS_ON_PROBABLY] = _onoff(args.ble_always_on)
-    unnamed = sorted(b for b in bits if b not in (config.BIT_AUTOSLEEP, config.BIT_BLE_ALWAYS_ON_PROBABLY,
-                                                  *config.NAMED_BITS.values()))
+    unnamed = sorted(b for b in bits if b not in config.NAMED_BITS.values())
     if unnamed and not args.yes_i_know:
         raise CliError(f"settings bit(s) {unnamed} have no confirmed meaning; add --yes-i-know", EXIT_USAGE)
     changes["bits"] = bits or None
@@ -109,7 +105,6 @@ async def cmd_badge(args) -> int:
 # -- alarm -----------------------------------------------------------------------------
 async def cmd_alarm(args) -> int:
     changes = {
-        "enabled": None if args.state is None else _onoff(args.state),
         "time": None if args.time is None else "%02d:%02d" % alarm.parse_time(args.time),
         "days": None if args.days is None else alarm.parse_days(args.days),
         "snooze": None if args.snooze is None else _onoff(args.snooze),
@@ -118,12 +113,12 @@ async def cmd_alarm(args) -> int:
         "chime_hours": None if args.chime_hours is None else alarm.parse_hours(args.chime_hours),
         "chime_tone": args.tone,
     }
-    if all(v is None for v in changes.values()) and not args.test:
+    if all(v is None for v in changes.values()) and args.state is None and not args.test:
         raise CliError("nothing to change (see `ollee alarm --help`)", EXIT_USAGE)
     # The watch ignores the on/off byte and rings on the alarm's days (quirk alarm_reads_rings_today):
     # `off` clears the days and remembers them, `on` puts them back (or uses --days).
     cfg = load_config()
-    state = changes.pop("enabled")
+    state = None if args.state is None else _onoff(args.state)
     async with connect(args) as w:
         results = {}
         if state is False:
@@ -140,8 +135,6 @@ async def cmd_alarm(args) -> int:
         else:
             if state is True and changes["days"] is None:
                 changes["days"] = cfg.get("alarm_days") or list(alarm.WEEKDAY_NAMES)
-            if state is not None:
-                changes["enabled"] = state
             if any(v is not None for v in changes.values()):
                 results["alarm"] = await w.alarm.set(**changes, dry_run=dry(args))
         if args.test:  # quirk play_now_ignores_settings: settings first, then a play-only write
@@ -236,16 +229,12 @@ def register(sub, common) -> None:
     s.set_defaults(func=cmd_nametag)
 
     s = sub.add_parser("settings", parents=[common], help="auto-sleep and backlight colour")
-    s.add_argument("--autosleep", metavar="on|off")
     s.add_argument("--autosleep-seconds", type=int, choices=config.AUTOSLEEP_PERIODS)
     s.add_argument("--backlight", metavar="RRGGBB", help="backlight colour, e.g. 0069ff")
     s.add_argument("--dim", type=int, choices=range(config.MAX_DIM + 1), metavar="0-8",
                    help="backlight dimming: 0 = full brightness, 8 = off")
-    s.add_argument("--ble-always-on", metavar="on|off", help="settings bit 13")
-    old = {new: o for o, new in config.SETTING_ALIASES.items()}
     for name, (bit, text, experimental) in config.SETTINGS.items():
-        flags = ["--" + name.replace("_", "-")] + (["--" + old[name].replace("_", "-")] if name in old else [])
-        s.add_argument(*flags, dest=name, metavar="on|off",
+        s.add_argument("--" + name.replace("_", "-"), dest=name, metavar="on|off",
                        help=f"{text} (bit {bit}{', experimental' if experimental else ''})")
     s.add_argument("--clock-format", choices=["12h", "24h", "watch"],
                    help="12h / 24h, or 'watch' = switchable with the clock face's button")

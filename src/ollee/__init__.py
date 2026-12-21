@@ -18,12 +18,12 @@ from .firmware import Firmware, FirmwareVersion, resolve
 from .protocol import Frame, ProtocolError, Reassembler
 from .session import Session
 from .transport import BleakLink, FakeLink, Link, scan
-from .watch import OlleeWatch, Watch, connect
+from .watch import Watch, connect
 
 __version__ = "0.8.0b1"
 
 __all__ = [
-    "BleakLink", "FakeLink", "Firmware", "FirmwareVersion", "Frame", "Link", "OlleeWatch", "ProtocolError",
+    "BleakLink", "FakeLink", "Firmware", "FirmwareVersion", "Frame", "Link", "ProtocolError",
     "Reassembler", "Session", "TransportError", "Unsupported", "UnsafeTarget", "Watch", "WatchTimeout",
     "WriteMismatch", "connect", "firmware", "protocol", "resolve", "scan",
 ]

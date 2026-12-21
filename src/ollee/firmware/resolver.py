@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 
 from ..errors import Unsupported
 from . import samples
-from .commands import ALIASES, COMMANDS, SAFETY_REASON
+from .commands import COMMANDS, SAFETY_REASON
 from .quirks import QUIRKS
 from .spec import Command, Quirk
 from .version import FirmwareVersion, hardware_of, in_range
@@ -31,11 +31,11 @@ class Firmware:
         return hardware_of(self.reported) if self.reported else None
 
     def has(self, name: str) -> bool:
-        return ALIASES.get(name, name) in self.commands
+        return name in self.commands
 
     def command(self, name: str) -> Command:
         try:
-            return self.commands[ALIASES.get(name, name)]
+            return self.commands[name]
         except KeyError:
             raise Unsupported(f"firmware {self.version} has no '{name}' command") from None
 

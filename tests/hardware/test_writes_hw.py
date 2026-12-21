@@ -51,7 +51,7 @@ async def test_config(watch, change):
     if change == "backlight":
         new = config.apply_config(orig, backlight=(255, 0, 0))
     else:
-        new = config.apply_config(orig, autosleep=not cur["autosleep"],
+        new = config.apply_config(orig, bits={6: not cur["autosleep"]},
                                   autosleep_seconds=30 if cur["autosleep_seconds"] != 30 else 60)
     r = await watch.write_verified(T("set_config"), new)
     assert r["verified"] is True

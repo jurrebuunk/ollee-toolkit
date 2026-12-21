@@ -5,7 +5,7 @@
     async def main():
         async with ollee.connect("00:80:E1:XX:XX:XX") as w:   # detects the firmware
             print(w.firmware.version, await w.status())
-            await w.alarm.set(time="07:00", enabled=True)
+            await w.alarm.set(time="07:00", days=["Mon", "Tue", "Wed", "Thu", "Fri"])
             await w.multialarm.set_slot(2, time="06:15", state="on")
             await w.databank.set(3, "Buy milk")
 
@@ -96,5 +96,3 @@ def connect(address_or_link: str | Link, **kw) -> Watch:
         return Watch.ble(address_or_link, **kw)
     return Watch(address_or_link, **kw)
 
-
-OlleeWatch = Watch  # pre-0.5 name

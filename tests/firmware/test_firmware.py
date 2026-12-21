@@ -27,7 +27,6 @@ def test_resolve_known_version_has_all_29_commands():
     assert fw.known and fw.hardware == "01.05.00" and len(fw.commands) == 29
     assert sorted(c.target for c in fw.commands.values()) == list(range(0x20, 0x3D))
     assert set(fw.dangerous) == {0x20, 0x21} and set(fw.destructive) == {0x2D}
-    assert fw.command("unknown_30").name == "face_settings"  # old name
 
 
 def test_unknown_version_is_marked_unknown():
@@ -69,7 +68,10 @@ def test_real_payloads_decode_and_round_trip(version):
         assert "warnings" not in out, (name, out)
     for name, write in fw.restorable.items():
         payload = ops._restore_payload(name, watch[name])
-        assert write.expected(payload) == watch[name], name
+        got, want = bytearray(write.expected(payload)), bytearray(watch[name])
+        for i in write.readback_ignore:
+            got[i] = want[i]
+        assert got == want, name
 
 
 def test_every_quirk_used_in_code_exists_and_is_documented():

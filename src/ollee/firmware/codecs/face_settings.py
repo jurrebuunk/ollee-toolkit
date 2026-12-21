@@ -21,21 +21,17 @@ HEART_RATE_VALUES = (5, 10, 20, 30)
 def decode_face_settings(p: bytes) -> Decoded:
     if w := too_short(p, 5):
         return w
-    goal = be(p[0:4])
-    # "steps_setting" is the pre-0.7 name of the same value, kept for scripts
-    return {"step_goal": goal, "steps_setting": goal, "heart_rate_setting": p[4]}
+    return {"step_goal": be(p[0:4]), "heart_rate_setting": p[4]}
 
 
-def apply_face_settings(raw: bytes, *, steps: int | None = None, heart_rate: int | None = None,
-                        step_goal: int | None = None) -> bytes:
+def apply_face_settings(raw: bytes, *, step_goal: int | None = None, heart_rate: int | None = None) -> bytes:
     if len(raw) < 5:
         raise ValueError(f"face settings read-back too short ({len(raw)} bytes), refusing to write")
     out = bytearray(raw[:5])
-    steps = step_goal if step_goal is not None else steps
-    if steps is not None:
-        if not 0 <= steps <= 0xFFFFFFFF:
+    if step_goal is not None:
+        if not 0 <= step_goal <= 0xFFFFFFFF:
             raise ValueError("step goal must be 0..4294967295")
-        out[0:4] = steps.to_bytes(4, "big")
+        out[0:4] = step_goal.to_bytes(4, "big")
     if heart_rate is not None:
         if heart_rate not in HEART_RATE_VALUES:
             raise ValueError(f"heart rate setting must be one of {HEART_RATE_VALUES}")

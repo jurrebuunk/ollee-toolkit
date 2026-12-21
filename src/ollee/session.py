@@ -196,17 +196,6 @@ class Session:
         for hook in list(self._before_write):
             await hook(self, target, payload)
 
-    async def send_no_wait(self, target: int, payload: bytes) -> None:
-        """Send a write whose ack comes much later (quirk ``nametag_late_ack``); the late
-        ack is swallowed instead of confusing later requests."""
-        if target in self.firmware.dangerous or target in self.firmware.destructive:
-            raise UnsafeTarget(f"refusing 0x{target:02x} without an ack")
-        self._guard_write()
-        await self._hooks(target, payload)
-        async with self._lock:
-            self._expect_late(target + protocol.RESPONSE_OFFSET)
-            await self.send_frame(protocol.build(target, payload))
-
     async def write_with_kick(self, target: int, payload: bytes, *, kick_after: float = 0.5,
                               kick_target: int = 0x2A) -> Frame:
         """Write whose ack the watch keeps queued until it receives its next frame (quirk

@@ -23,9 +23,8 @@ def decode_alarm(p: bytes) -> Decoded:
         return w
     hour_mask = p[8] | (p[9] << 8) | (p[10] << 16)
     # quirk alarm_reads_rings_today: byte 0 of the READ is "today is in the day mask", computed by the
-    # watch (0x08015608 -> 0x08015ae8), not the on/off byte that 0x25 wrote. "enabled" keeps the old key.
+    # watch (0x08015608 -> 0x08015ae8). The on/off byte the write carries does nothing: the days decide.
     return {
-        "enabled": bool(p[0]),
         "rings_today": bool(p[0]),
         "hourly_chime": bool(p[1]),
         "snooze": bool(p[2]),
@@ -44,7 +43,6 @@ def decode_alarm(p: bytes) -> Decoded:
 # minute match - there is no day mask, so "on" rings every day. State 2 ("oS", one
 # shot) is set back to 0 and saved (0x0800e838) right after it rings: it rings once.
 SLOT_STATES = ["off", "on", "once"]
-SLOT_STATE_ALIASES = {"os": "once", "oneshot": "once", "one-shot": "once"}
 SLOT_SOUNDS = 15  # 0 = default alarm sound, 1..14 = sound patterns 5..18 (0x08017904)
 EMPTY_SLOT = bytes([12, 0, 0, 0])
 
@@ -70,7 +68,7 @@ def encode_slots(slots: list[Decoded] | None) -> bytes:
     out = b""
     for s in slots:
         hh, mm = parse_time(s["time"])
-        st = SLOT_STATE_ALIASES.get(s["state"], s["state"])
+        st = s["state"]
         if st not in SLOT_STATES:
             raise ValueError(f"slot state must be one of {SLOT_STATES}, got {st!r}")
         snd = int(s["sound"])
@@ -135,7 +133,7 @@ def encode_alarm(a: Decoded, play_now: bool = False) -> bytes:
     if not 0 <= int(a["chime_tone"]) <= 0xFF:
         raise ValueError("chime tone must be 0-255")
     block = bytes([
-        int(bool(a["enabled"])), int(bool(a["hourly_chime"])), int(bool(a["snooze"])),
+        int(bool(a["days"])), int(bool(a["hourly_chime"])), int(bool(a["snooze"])),
         hh, mm, day_mask, int(a["chime_tone"]), snooze, int(play_now),
         hour_mask & 0xFF, hour_mask >> 8 & 0xFF, hour_mask >> 16 & 0xFF, 0xFF,
     ])
@@ -166,7 +164,7 @@ def apply_slot(raw: bytes, slot: int, *, time: str | None = None, state: str | N
     if time is not None:
         s["time"] = "%02d:%02d" % parse_time(time)
     if state is not None:
-        s["state"] = SLOT_STATE_ALIASES.get(state, state)
+        s["state"] = state
     if sound is not None:
         s["sound"] = sound
     return encode_alarm(cur)

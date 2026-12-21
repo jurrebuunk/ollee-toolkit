@@ -47,7 +47,8 @@ ALL_STATES = {**STATES, **QUIRK_STATES}
 SCORE = {"done": 1.0, "known": 0.7, "partial": 0.4, "open": 0.0}
 # how much each area matters for the goal (a complete, safe interface to the firmware)
 WEIGHT = {"Firmware commands": 3, "Settings bits": 2, "Settings fields": 2, "Watch faces": 1,
-          "History record types": 1, "Official app features": 3, "Forge support": 3}
+          "History record types": 1, "Official app features": 3}
+# Forge (goal 2) is shown but kept out of the overall estimate: it waits on firmware Ollee hasn't shipped.
 W, PAD, TILE_W, TILE_H, GAP = 908, 16, 84, 20, 4
 COLS = (W - 2 * PAD + GAP) // (TILE_W + GAP)
 
@@ -71,8 +72,7 @@ BIT_LABELS = {0: "motion", 1: "face timeout", 2: "temp log", 3: "gestures", 4: "
 
 def bit_items() -> list[tuple[str, str, str]]:
     named = {b: n for n, b in config.NAMED_BITS.items()}
-    named.update({config.BIT_AUTOSLEEP: "autosleep", config.BIT_BLE_ALWAYS_ON_PROBABLY: "ble_always_on",
-                  7: "light (1/3)", 8: "light (2/3)", 9: "light (3/3)"})
+    named.update({7: "light (1/3)", 8: "light (2/3)", 9: "light (3/3)"})
     out = []
     for bit in range(32):
         note = config.BIT_NOTES.get(bit)

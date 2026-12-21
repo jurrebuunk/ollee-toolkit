@@ -9,8 +9,13 @@ Until 1.0 the Python API, CLI flags and `--json` output may change between versi
   `--bluetooth-tap` (bit 21), `--screensaver` (bit 27), `--hold-for-home` (bit 12); renamed
   `heart_rate_auto`→`heart_rate_tilt`, `timeout_to_clock`→`hold_for_home`, `sync_beep`→`bluetooth_chime`,
   `step_correction`→`step_accuracy`, `double_flick`→`favorite_glance`, `alarm_motion`→`flip_snooze`
-  (old flags still work). Nothing is experimental any more except `bluetooth_tap`'s bit.
-- `sync --sunmoon-offset` is really the Tide mode's lunitidal interval: now `--tide-interval` (old flag works).
+  Nothing is experimental any more except `bluetooth_tap`'s bit.
+- `sync --sunmoon-offset` is really the Tide mode's lunitidal interval: now `--tide-interval`.
+- No backwards compatibility before 1.0, so old names are gone: the previous setting flags, `--sunmoon-offset`,
+  `facesettings --steps`, `get temperature/unknown_*`, `OlleeWatch`, `ops.save_steps/set_badge`, the `steps_setting`,
+  `byte_7c`, `byte_c0`, `ble_always_on_probably` and alarm `enabled` keys, and the Multi-Alarm state `os`.
+  `--autosleep` and `--ble-always-on` are ordinary generated settings; restore ignores bytes the watch computes.
+- Forge is shown in the status overview but no longer counted in the estimate.
 - Weather "d" confirmed as humidity.
 - `alarm off` clears the alarm's days (the watch ignores its on/off byte, tested), `alarm on` restores them.
 - Nix flake: `packages.default` (the `ollee` command), `overlays.default` (`pkgs.ollee`,

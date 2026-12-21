@@ -30,10 +30,9 @@ async def cmd_sync(args) -> int:
     # the tide interval is sent with every sync, so it is remembered like the location
     if args.tide_interval is not None:
         cfg["tide_interval_min"] = None if args.tide_interval.lower() == "none" else int(args.tide_interval)
-        cfg.pop("sunmoon_offset_min", None)
         if not args.dry_run:
             save_config(cfg)
-    tide = cfg.get("tide_interval_min", cfg.get("sunmoon_offset_min"))  # pre-0.9 key
+    tide = cfg.get("tide_interval_min")
     payload = clock.encode_clock(int(time.time()), local_utc_offset(), lat, lon, tide)  # validates first
     if args.dry_run:
         emit_write(args, {"clock": {"dry_run": True, "target": "0x23", "would_send": payload.hex(" ")}})
@@ -77,7 +76,7 @@ def register(sub, common) -> None:
     s.add_argument("--lon", type=float)
     s.add_argument("--save-location", action="store_true", help="remember --lat/--lon for next time")
     s.add_argument("--badge", type=int, metavar="N", help="also set the notification badge (0 clears)")
-    s.add_argument("--tide-interval", "--tide-offset", dest="tide_interval", metavar="MIN|none",
+    s.add_argument("--tide-interval", metavar="MIN|none",
                    help="lunitidal interval for the Tide mode, in minutes (remembered; none = not set)")
     s.add_argument("--all", action="store_true",
                    help="also send the Open-Meteo forecast (only lat/lon is sent) and save the history to CSV "
