@@ -1,20 +1,51 @@
 # Changelog
 
 All versions target Ollee Watch firmware **00.01.11** (tested on hardware 01.05.00).
-Until 1.0 the Python API, CLI flags and `--json` output may change between versions.
+From 1.0.0rc1 the CLI, `--json` output, exit codes and Python API are the stable interface
+([docs/scripting.md](docs/scripting.md)); release candidates only change them to fix problems.
 
-## Unreleased
+## 1.0.0rc1 — 2026-12-22 (release candidate)
 
-- Fix: remote button presses are complete gestures. `press X hold` and the named `button` actions
-  always end with the release; before, an unreleased 'hold ALARM' (name tag) left LIGHT acting as the
-  sound toggle ('sound Y/N') on the clock face. The release also frees the name tag's held ack.
+Names and structure reviewed and frozen for scripting. **Breaking renames** (no aliases):
 
-- Command table lists the official app's name for each command (`oap_*`). `0x29` is the pairing screen
-  (`oap_set_pair_code_req`): command renamed `set_pair_code`; `ollee screen` unchanged.
-- Interval timer slots: the official app also keeps them locally; marked as parity in the overview.
-- Quirk slow_advertising: holding ALARM on the clock face (or the triple tap) makes the watch advertise every
-  0.5 s instead of 4 s; the "watch not found" message says so.
-- Status: the untested hardware revisions are not counted; the estimate is 100% (Forge excluded).
+- Commands: `steps` → `history`, `multialarm` → `multi-alarm`, `facesettings` → `face-settings`,
+  `worldtime` → `world-time`; `button` is gone (`press` covers it: `press light`, `press mode hold`, …).
+- Registers: `get config` → `get settings`, `get activity` → `get history`; command names `set_config` →
+  `set_settings`, `commit_activity` → `clear_history`, `activity_record` → `history_record`.
+- `--json` keys: version `firmware` is now the firmware version (`00.01.11`), with `hardware` and
+  `reported` (the raw string); `battery_v` removed. Settings `settings_mask` → `mask`, `backlight_rgb` →
+  `backlight_color` (`rrggbb`, no `#`). Weekdays `world_time_offset_s` → `world_time_offset_seconds`.
+  Timer `mode_byte` → `running` + `state`. Faces `enabled` → `shown`; the faces `header` and per-face `raw`
+  are gone. History `pending_records` → `count`, record `type_flags` → `type` (also the CSV column; existing
+  CSVs with the old header are refused rather than mixed); `committed` removed. Alarm `day_mask` removed
+  (`days` has it). World-time writes are keyed `world_time`.
+- Every write result has `command` (the command name).
+- Python: `w.steps` → `w.history` (`read`, `save`, `count`), `w.multialarm` → `w.multi_alarm`,
+  `weekdays.set_worldtime` → `set_world_time`, `Session.activity` / `commit_activity` →
+  `read_history_records` / `clear_history`. `settings.set(backlight=)` and `backlight.show()` take `"rrggbb"`.
+
+Fixes:
+
+- Remote button presses are complete gestures: `press X hold` ends with the release. An unreleased "hold
+  ALARM" used to leave LIGHT acting as the sound toggle ("sound Y/N") on the clock face, muting the watch.
+- `--fake` no longer writes to the real history CSVs, backups or timer cache.
+- The timer write's read-back compares the running state correctly; no warning on `timer --dry-run`.
+- The fake watch keeps the clock you set, so `sync --fake` verifies.
+- Text output hides `raw` and `confidence` (use `--raw`, or `--json`).
+- `--json` errors are JSON for every error kind.
+
+Docs:
+
+- README rewritten for users. `docs/` is now a reference for anyone building on the protocol:
+  `protocol.md` (all commands and byte layouts), `settings.md` (every bit and field, generated),
+  `firmware.md` (evidence), `quirks.md`, and `scripting.md` (CLI and `--json` reference, generated).
+  Progress tracking moved out of the repository.
+- The command table lists the official app's name for each command (`oap_*`). `0x29` is the pairing
+  screen (`oap_set_pair_code_req`), command `set_pair_code`.
+- The interval timer slots can't be read by the official app either: it keeps them locally, like this
+  package.
+- Holding ALARM on the clock face (or the triple tap) makes the watch advertise every 0.5 s instead of 4 s;
+  the "watch not found" message says so.
 
 ## 0.9.0b1 — 2026-12-21
 

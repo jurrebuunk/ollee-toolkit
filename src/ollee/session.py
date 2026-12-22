@@ -247,7 +247,8 @@ class Session:
         read = self.firmware.command(cmd.readback)
         before = await self.read(read.name)
         await self.write(cmd.target, payload)
-        base = {"register": read.name, "target": f"0x{cmd.target:02x}", "sent": payload.hex(" "), "before": before}
+        base = {"command": cmd.name, "register": read.name, "target": f"0x{cmd.target:02x}",
+                "sent": payload.hex(" "), "before": before}
         want = cmd.expected(payload)
 
         def same(after: bytes) -> bool:
@@ -279,7 +280,8 @@ class Session:
         ``dry_run`` only describes what would be sent (and what would read back)."""
         cmd = self.firmware.command(name)
         if dry_run:
-            out: dict[str, Any] = {"dry_run": True, "target": f"0x{cmd.target:02x}", "would_send": payload.hex(" ")}
+            out: dict[str, Any] = {"command": cmd.name, "dry_run": True, "target": f"0x{cmd.target:02x}",
+                                   "would_send": payload.hex(" ")}
             if cmd.readback:
                 read = self.firmware.command(cmd.readback)
                 out["register"] = read.name
@@ -289,23 +291,24 @@ class Session:
         if cmd.readback:
             return await self.write_verified(cmd.target, payload)
         ack = await self.write(cmd.target, payload)
-        return {"target": f"0x{cmd.target:02x}", "sent": payload.hex(" "), "ack": ack.payload.hex(" ")}
+        return {"command": cmd.name, "target": f"0x{cmd.target:02x}", "sent": payload.hex(" "),
+                "ack": ack.payload.hex(" ")}
 
-    # -- step history / backup --------------------------------------------------------------
-    async def activity(self, limit: int | None = None) -> dict[str, Any]:
-        """Read pending step records WITHOUT committing (nothing is deleted)."""
-        count = (await self.read("activity")).get("pending_records", 0)
+    # -- history / backup --------------------------------------------------------------
+    async def read_history_records(self, limit: int | None = None) -> dict[str, Any]:
+        """Read the pending history records WITHOUT deleting them (use ``w.history.read``)."""
+        count = (await self.read("history")).get("count", 0)
         n = count if limit is None else min(count, limit)
-        rec = self.firmware.command("activity_record")
+        rec = self.firmware.command("history_record")
         records = []
         for _ in range(n):
             frame = await self.request(rec.target)
             records.append(rec.decoded(frame.payload))
-        return {"pending_records": count, "records": records, "committed": False}
+        return {"count": count, "records": records, }
 
-    async def commit_activity(self) -> None:
-        """Delete the step records already read from the watch (destructive)."""
-        cmd = self.firmware.command("commit_activity")
+    async def clear_history(self) -> None:
+        """Delete the history records already read from the watch (destructive)."""
+        cmd = self.firmware.command("clear_history")
         await self.request(cmd.target, allow_destructive=True)
 
     async def backup(self) -> dict[str, Any]:

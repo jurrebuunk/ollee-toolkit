@@ -53,16 +53,21 @@ def emit(args, data: Any) -> None:
     if args.json:
         print(json.dumps(data, indent=2, default=str))
     else:
-        _pretty(data)
+        _pretty(data, hide=set() if getattr(args, "raw", False) else HIDDEN_IN_TEXT)
 
 
-def _pretty(data: Any, indent: int = 0) -> None:
+HIDDEN_IN_TEXT = {"raw", "confidence"}  # in --json always; in text only with --raw
+
+
+def _pretty(data: Any, indent: int = 0, hide: set[str] = HIDDEN_IN_TEXT) -> None:
     pad = "  " * indent
     if isinstance(data, dict):
         for k, v in data.items():
+            if k in hide:
+                continue
             if isinstance(v, dict) or (isinstance(v, list) and v and isinstance(v[0], dict)):
                 print(f"{pad}{k}:")
-                _pretty(v, indent + 1)
+                _pretty(v, indent + 1, hide)
             else:
                 if isinstance(v, list):
                     v = ", ".join(map(str, v)) or "-"
@@ -70,7 +75,7 @@ def _pretty(data: Any, indent: int = 0) -> None:
     elif isinstance(data, list):
         for item in data:
             if isinstance(item, dict):
-                print(pad + "  ".join(f"{k}={v}" for k, v in item.items()))
+                print(pad + "  ".join(f"{k}={v}" for k, v in item.items() if k not in hide))
             else:
                 print(f"{pad}{item}")
     else:

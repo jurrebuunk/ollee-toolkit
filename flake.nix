@@ -32,7 +32,7 @@
             (pkgs.python3.withPackages (
               ps: with ps; [ bleak pytest pytest-asyncio capstone build ]
             ))
-            pkgs.librsvg # rsvg-convert, to preview docs/status/*.svg
+            
           ];
           shellHook = ''
             export PYTHONPATH="$PWD/src''${PYTHONPATH:+:$PYTHONPATH}"

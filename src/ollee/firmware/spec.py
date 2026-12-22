@@ -76,7 +76,7 @@ class Quirk:
     """Firmware behaviour that breaks the plain send -> reply -> read-back pattern.
 
     ``id`` is what the code checks (``firmware.has_quirk(id)``) and the anchor of its
-    write-up in docs/QUIRKS.md (generated from this table). ``tracker`` is the URL of
+    write-up in docs/quirks.md (generated from this table). ``tracker`` is the URL of
     the issue about a better fix, once filed.
     """
 

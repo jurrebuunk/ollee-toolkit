@@ -13,7 +13,7 @@ that toggle, 0x20004920 is the 12h flag every face reads via 0x080167b4).
 off until a button is pressed (0x0801cfb4).
 
 Settings bits: every check of the mask goes through 0x0800dfa8(mask); all 36 call
-sites were mapped to the code that uses them (docs/FINDINGS.md, "Settings mask").
+sites were mapped to the code that uses them (docs/firmware.md, "Settings mask").
 ``NAMED_BITS`` only holds bits whose effect the code shows clearly.
 """
 
@@ -65,11 +65,11 @@ BIT_NOTES = {
 }
 # Named settings bits: name -> (bit, help, experimental). Names follow the official app's CONFIG_* flags
 # and help texts (decompiled from the Android app's libapp.so, 2026-12-21); the bit positions come from
-# the firmware (docs/FINDINGS.md). experimental = the name/bit match is inferred, not shown by either.
+# the firmware (docs/firmware.md). experimental = the name/bit match is inferred, not shown by either.
 SETTINGS = {
     "motion_sensor": (0, "motion sensor: steps and gestures (app: CONFIG_ACCEL_ENABLE)", False),
     "auto_return": (1, "jump back to the clock face after 3 minutes without a button press "
-                       "(app: 'Face timeout disable' = off)", False),
+                       "(app: CONFIG_FACE_TIMEOUT, 'Face timeout disable' = off)", False),
     "temperature_log": (2, "hourly temperature measurements into the history (app: CONFIG_ACCEL_TEMP)", False),
     "gestures": (3, "motion gestures: tilt to wake and tap (app: CONFIG_ACCEL_GESTURE)", False),
     "mute": (4, "mute watch beeps; alarm and timer still sound; on the watch: hold ALARM + press LIGHT "
@@ -112,12 +112,12 @@ def decode_config(p: bytes) -> Decoded:
         return w
     mask = be(p[0:4])
     out: Decoded = {
-        "settings_mask": f"0x{mask:08x}",
+        "mask": f"0x{mask:08x}",
         "autosleep_seconds": be(p[4:8]),
     }
     b = BACKLIGHT_OFFSET
     if len(p) >= b + 4 and p[b] == 0xFF:
-        out["backlight_rgb"] = f"#{p[b + 1]:02x}{p[b + 2]:02x}{p[b + 3]:02x}"
+        out["backlight_color"] = f"{p[b + 1]:02x}{p[b + 2]:02x}{p[b + 3]:02x}"
     out["bits_set"] = [i for i in range(32) if mask >> i & 1]
     out.update({name: bool(mask >> bit & 1) ^ (name in INVERTED) for name, bit in NAMED_BITS.items()})
     code = mask >> LIGHT_SHIFT & 7

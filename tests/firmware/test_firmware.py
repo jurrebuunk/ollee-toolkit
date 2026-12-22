@@ -79,9 +79,9 @@ def test_every_quirk_used_in_code_exists_and_is_documented():
     src = "\n".join(p.read_text() for p in (ROOT / "src").rglob("*.py"))
     used = set(re.findall(r'(?:has_quirk|quirks\.get)\("(\w+)"\)', src))
     assert used and used <= ids, used - ids
-    doc = (ROOT / "docs" / "QUIRKS.md").read_text()
+    doc = (ROOT / "docs" / "quirks.md").read_text()
     for q in quirks.QUIRKS:
-        assert f'<a id="{q.id}"></a>' in doc, f"docs/QUIRKS.md has no section for {q.id}"
+        assert f'<a id="{q.id}"></a>' in doc, f"docs/quirks.md has no section for {q.id}"
 
 
 def test_generated_docs_are_up_to_date():

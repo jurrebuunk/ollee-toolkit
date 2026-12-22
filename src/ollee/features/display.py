@@ -11,32 +11,37 @@ from .base import Feature
 
 class Settings(Feature):
     async def get(self) -> dict[str, Any]:
-        return await self._read("config")
+        return await self._read("settings")
 
     async def set(self, *, autosleep_seconds: int | None = None,
-                  backlight: tuple[int, int, int] | None = None, dim: int | None = None,
+                  backlight: str | tuple[int, int, int] | None = None, dim: int | None = None,
                   bits: dict[int, bool] | None = None, named: dict[str, bool] | None = None,
                   bedtime_hour: int | str | None = None, clock_format: str | None = None,
                   light: str | None = None, dry_run: bool = False) -> dict[str, Any]:
         """Read-modify-write of the 15 settings bytes. ``named`` takes the names in
         ``config.NAMED_BITS`` (mute, lift_to_light, night_mode, ...); ``bedtime_hour`` 0-23 or 'off'.
+        ``backlight`` is ``"rrggbb"`` or an (r, g, b) tuple.
         Quirk ``config_stale_readback``: the firmware saves ~0.5 s later; the read-back waits for it."""
+        if isinstance(backlight, str):
+            backlight = config.parse_rgb(backlight)
         all_bits = dict(bits or {})
         for name, on in (named or {}).items():
             if name not in config.NAMED_BITS:
                 raise ValueError(f"unknown setting {name!r} (known: {', '.join(config.NAMED_BITS)})")
             all_bits[config.NAMED_BITS[name]] = on ^ (name in config.INVERTED)
-        payload = config.apply_config(await self._raw("config"),
+        payload = config.apply_config(await self._raw("settings"),
                                       autosleep_seconds=autosleep_seconds, backlight=backlight, dim=dim,
                                       bits=all_bits, bedtime_hour=bedtime_hour, clock_format=clock_format,
                                       light=light)
-        return await self._send("set_config", payload, dry_run=dry_run)
+        return await self._send("set_settings", payload, dry_run=dry_run)
 
 
 class Backlight(Feature):
-    async def show(self, rgb: tuple[int, int, int], *, dim: int = 0, save: bool = False,
+    async def show(self, rgb: str | tuple[int, int, int], *, dim: int = 0, save: bool = False,
                    dry_run: bool = False) -> dict[str, Any]:
-        """Light the backlight in ``rgb`` now; ``save`` also stores it as the backlight colour."""
+        """Light the backlight in ``rgb`` (``"rrggbb"`` or a tuple) now; ``save`` also stores it."""
+        if isinstance(rgb, str):
+            rgb = config.parse_rgb(rgb)
         mode = config.LIVE_SAVE_AND_SHOW if save else config.LIVE_PREVIEW
         res = await self._send("set_backlight_live", config.encode_backlight_live(rgb, dim, mode), dry_run=dry_run)
         res["saved"] = save

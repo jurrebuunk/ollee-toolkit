@@ -34,7 +34,7 @@ async def test_new_reads(watch):
     d = await watch.read("databank")
     print(f"databank: {[e['text'] for e in d['entries']]}")
     assert len(d["entries"]) == 10
-    cfg = await watch.read("config")
+    cfg = await watch.read("settings")
     print(f"config: {cfg}")
     assert "backlight_dim" in cfg
 
@@ -68,10 +68,10 @@ async def test_face_settings(watch):
 
 
 async def test_backlight_preview_does_not_save(watch):
-    before = await watch.read_payload("config")
+    before = await watch.read_payload("settings")
     ack = await watch.write(T("set_backlight_live"), config.encode_backlight_live((0, 255, 0), 0))
     assert ack.target == 0x42
-    assert await watch.read_payload("config") == before
+    assert await watch.read_payload("settings") == before
 
 
 @pytest.mark.skipif(not os.environ.get("OLLEE_HW_WEATHER"), reason="set OLLEE_HW_WEATHER=1")
@@ -101,24 +101,24 @@ async def test_config_readback_delay(watch):
     Measure whether 0x32 shows the new bytes after a short wait (no reconnect)."""
     import asyncio
     import time
-    orig = await watch.read_payload("config")
+    orig = await watch.read_payload("settings")
     cur = config.decode_config(orig)
     new = config.apply_config(orig, autosleep_seconds=10 if cur["autosleep_seconds"] != 10 else 30)
-    await watch.write(T("set_config"), new)
+    await watch.write(T("set_settings"), new)
     t0, seen = time.monotonic(), None
     for _ in range(12):
         await asyncio.sleep(0.5)
-        if await watch.read_payload("config") == new:
+        if await watch.read_payload("settings") == new:
             seen = round(time.monotonic() - t0, 1)
             break
     print(f"\nconfig read-back showed the new bytes after: {seen} s (None = not within 6 s)")
-    await watch.write(T("set_config"), orig)
+    await watch.write(T("set_settings"), orig)
     watch.config_readback_delay = seen
 
 
 async def test_named_settings_and_bedtime(watch):
     """Flip mute and the bedtime hour, verify in the same connection (delayed save), put back."""
-    orig = await watch.read_payload("config")
+    orig = await watch.read_payload("settings")
     cur = config.decode_config(orig)
     new_bed = 3 if cur.get("bedtime_hour") != 3 else 4
     fmt = "24h" if cur.get("clock_format") != "24h" else "12h"
@@ -128,7 +128,7 @@ async def test_named_settings_and_bedtime(watch):
     assert r["after"]["light"] == light
     assert r["verified"] is True and r["after"]["mute"] is (not cur["mute"]) and r["after"]["bedtime_hour"] == new_bed
     assert r["after"]["clock_format"] == fmt
-    back = await watch.write_verified(T("set_config"), orig)
+    back = await watch.write_verified(T("set_settings"), orig)
     assert back["verified"] is True
 
 
@@ -139,9 +139,9 @@ async def test_step_goal_and_history_kinds(watch):
     assert r["verified"] and r["after"]["step_goal"] == goal + 500
     back = await watch.write_verified(T("set_face_settings"), orig)
     assert back["verified"]
-    hist = await watch.steps.read()  # read-only: nothing is deleted
+    hist = await watch.history.read()  # read-only: nothing is deleted
     kinds = sorted({x.get("kind") for x in hist["records"]})
-    print(f"\nhistory: {hist['pending_records']} records, kinds {kinds}")
+    print(f"\nhistory: {hist['count']} records, kinds {kinds}")
     assert all(k is not None for k in kinds)
     print(f"connection interval: {(await watch.read('connection_interval'))}")
 
@@ -157,10 +157,10 @@ async def test_press_mode_then_back_to_clock(watch):
 async def test_new_named_bits_round_trip(watch):
     """Flip every 0.8 named bit, verify in the same connection, put the original bytes back."""
     from ollee.firmware.codecs import config as cfg
-    orig = await watch.read_payload("config")
+    orig = await watch.read_payload("settings")
     cur = cfg.decode_config(orig)
     new = ["auto_return", "heart_rate_tilt", "face_animation", "hold_for_home", "counter_log", "stopwatch_log",
            "bluetooth_chime", "step_accuracy", "favorite_glance", "flip_snooze", "gestures", "bluetooth_tap", "screensaver"]
     r = await watch.settings.set(named={n: not cur[n] for n in new})
     assert r["verified"] is True and all(r["after"][n] is (not cur[n]) for n in new)
-    assert (await watch.write_verified(T("set_config"), orig))["verified"] is True
+    assert (await watch.write_verified(T("set_settings"), orig))["verified"] is True

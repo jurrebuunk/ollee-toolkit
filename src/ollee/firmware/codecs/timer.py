@@ -13,7 +13,8 @@ def decode_timer(p: bytes) -> Decoded:
     out: Decoded = {
         "quick_timer": f"{p[0]}:{p[1]:02d}:{p[2]:02d}",
         "quick_timer_seconds": p[0] * 3600 + p[1] * 60 + p[2],
-        "mode_byte": p[3],
+        "running": p[3] == 2,
+        "state": p[3],
     }
     slots = [int.from_bytes(p[i : i + 4], "little") for i in range(4, len(p) - 3, 4)]
     if slots:
@@ -50,4 +51,6 @@ def encode_timer(quick_s: int, slots: list[int], mode: str = "save") -> bytes:
 
 
 def expected_readback(payload: bytes) -> bytes:
-    return payload[:3]  # fw 00.01.11 reads back only [h, m, s, mode]; mode isn't sticky
+    # fw 00.01.11 reads back only [h, m, s, state]; state is "running" (2) or not, not the start mode,
+    # so the command ignores byte 3 when comparing (readback_ignore)
+    return payload[:4]

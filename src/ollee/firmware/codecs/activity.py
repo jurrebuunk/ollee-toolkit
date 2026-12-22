@@ -24,7 +24,7 @@ from ._bytes import Decoded, be, too_short
 def decode_activity_count(p: bytes) -> Decoded:
     if w := too_short(p, 4):
         return w
-    return {"pending_records": be(p[0:4])}
+    return {"count": be(p[0:4])}
 
 
 def _local(t: int) -> str:
@@ -41,7 +41,7 @@ def decode_activity_record(p: bytes) -> Decoded:
     flags, start, end, value = (be(p[i : i + 4]) for i in range(0, 16, 4))
     kind = KINDS.get(flags, f"type_{flags}")
     out: Decoded = {
-        "type_flags": flags,
+        "type": flags,
         "kind": kind,
         "start": _local(start),
         "end": _local(end) if end else None,

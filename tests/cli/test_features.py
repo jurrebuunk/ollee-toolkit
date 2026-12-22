@@ -135,12 +135,12 @@ def test_cli_get_new_registers(capsys):
 
 
 def test_cli_multialarm(capsys):
-    code, out = run(capsys, "multialarm")
+    code, out = run(capsys, "multi-alarm")
     assert code == 0 and out["multi_alarm"][0]["time"] == "12:00"
-    code, out = run(capsys, "multialarm", "2", "on", "--time", "6:15", "--sound", "4")
+    code, out = run(capsys, "multi-alarm", "2", "on", "--time", "6:15", "--sound", "4")
     assert code == 0 and out["multi_alarm"]["verified"]
     assert out["multi_alarm"]["after"]["multi_alarm"][1] == {"slot": 2, "time": "06:15", "state": "on", "sound": 4}
-    assert run(capsys, "multialarm", "2")[0] == 2
+    assert run(capsys, "multi-alarm", "2")[0] == 2
 
 
 def test_cli_databank(capsys):
@@ -156,14 +156,14 @@ def test_cli_weather_facesettings_backlight_settings(capsys):
     assert code == 0 and out["weather"]["forecast"][0]["condition"] == "snow"
     assert run(capsys, "weather", "--clear")[0] == 0
     assert run(capsys, "weather")[0] == 2
-    code, out = run(capsys, "facesettings", "--heart-rate", "10")
+    code, out = run(capsys, "face-settings", "--heart-rate", "10")
     assert code == 0 and out["face_settings"]["after"]["heart_rate_setting"] == 10
-    code, out = run(capsys, "facesettings", "--step-goal", "8000")
+    code, out = run(capsys, "face-settings", "--step-goal", "8000")
     assert code == 0 and out["face_settings"]["after"]["step_goal"] == 8000
     code, out = run(capsys, "backlight", "ff0000", "--dim", "2")
     assert code == 0 and out["backlight"]["sent"] == "02 ff 00 00 02" and out["backlight"]["saved"] is False
     code, out = run(capsys, "settings", "--dim", "4", "--ble-always-on", "on")
-    assert code == 0 and out["config"]["after"]["backlight_dim"] == 4
+    assert code == 0 and out["settings"]["after"]["backlight_dim"] == 4
     assert run(capsys, "settings", "--bit", "18=on")[0] == 2
 
 
@@ -216,8 +216,8 @@ def test_cli_screen_and_named_settings(capsys):
     assert code == 0 and out["screen"]["sent"] == "00 07 00"
     assert run(capsys, "screen", "number")[0] == 2
     code, out = run(capsys, "settings", "--mute", "on", "--lift-to-light", "on")
-    assert code == 0 and out["config"]["after"]["mute"] and out["config"]["after"]["lift_to_light"]
-    code, out = run(capsys, "multialarm", "3", "once", "--time", "6:00")
+    assert code == 0 and out["settings"]["after"]["mute"] and out["settings"]["after"]["lift_to_light"]
+    code, out = run(capsys, "multi-alarm", "3", "once", "--time", "6:00")
     assert code == 0 and out["multi_alarm"]["after"]["multi_alarm"][2]["state"] == "once"
 
 
@@ -240,7 +240,7 @@ async def test_save_splits_history_and_clears_only_when_all_saved(tmp_path):
                      activity_record(1_765_007_200, 72, flags=2)]
     link.replies[0x27] = (3).to_bytes(4, "big")
     async with Watch(link) as w:
-        res = await w.steps.save(tmp_path / "steps.csv", clear=True)
+        res = await w.history.save(tmp_path / "steps.csv", clear=True)
     assert res["cleared"] and res["other_records"] == 2
     assert "temperature" in (tmp_path / "history.csv").read_text() and "heart_rate" in (tmp_path / "history.csv").read_text()
     assert (tmp_path / "steps.csv").read_text().count("\n") == 2  # header + the one step record
@@ -299,8 +299,8 @@ def test_all_understood_bits_are_named_and_auto_return_is_inverted():
 
 def test_cli_settings_auto_return_off_sets_bit_1(capsys):
     code, out = run(capsys, "settings", "--auto-return", "off", "--favorite-glance", "on")
-    assert code == 0 and out["config"]["after"]["auto_return"] is False and out["config"]["after"]["favorite_glance"]
-    mask = int(out["config"]["after"]["settings_mask"], 16)
+    assert code == 0 and out["settings"]["after"]["auto_return"] is False and out["settings"]["after"]["favorite_glance"]
+    mask = int(out["settings"]["after"]["mask"], 16)
     assert mask >> 1 & 1 and mask >> 22 & 1
 
 

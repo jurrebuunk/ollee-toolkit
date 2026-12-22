@@ -21,7 +21,7 @@ class Weekdays(Feature):
     async def current(self) -> tuple[int, list[str]]:
         return weekdays.current(await self._raw("weekdays"))
 
-    async def set_worldtime(self, offset_s: int, *, dry_run: bool = False) -> dict[str, Any]:
+    async def set_world_time(self, offset_s: int, *, dry_run: bool = False) -> dict[str, Any]:
         _, labels = await self.current()
         return await self._send("set_weekdays", weekdays.encode_weekdays(offset_s, labels), dry_run=dry_run)
 

@@ -19,4 +19,4 @@ def test_all_hardware_variants_have_identical_handlers():
     res = mod.compare(IMAGES, 0x08007000)
     assert len(res["targets"]) == 29 and res["changed"] == []
     v105 = next(n for n in res["images"] if "01.05.00" in n)
-    assert res["targets"][0x25 - 0x20]["images"][v105]["handler"] == "0x0800fa98"  # matches FINDINGS.md
+    assert res["targets"][0x25 - 0x20]["images"][v105]["handler"] == "0x0800fa98"  # matches docs/firmware.md

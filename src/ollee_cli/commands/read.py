@@ -40,22 +40,22 @@ async def cmd_get(args) -> int:
     return EXIT_NOREPLY if failed and len(failed) == len(names) else EXIT_OK
 
 
-async def cmd_steps(args) -> int:
+async def cmd_history(args) -> int:
     """Step history. Plain: read-only. --save: append to CSV. --clear: save, verify, then delete from watch."""
     if args.clear or args.save is not None:
         if args.limit:
             raise CliError("--limit can't be combined with --save/--clear (all records are read)", EXIT_USAGE)
         path = Path(args.save or data_dir() / "steps.csv").expanduser()
         async with connect(args) as w:
-            res = await w.steps.save(path, clear=args.clear)
+            res = await w.history.save(path, clear=args.clear)
         emit(args, res)
         return EXIT_OK
     async with connect(args) as w:
-        data = await w.steps.read(limit=args.limit)
+        data = await w.history.read(limit=args.limit)
     if args.json:
         emit(args, data)
     else:
-        print(f"{data['pending_records']} history record(s) on the watch (not deleted; times are watch-local)")
+        print(f"{data['count']} history record(s) on the watch (not deleted; times are watch-local)")
         for r in data["records"]:
             k = r.get("kind")
             if k == "steps":
@@ -97,13 +97,13 @@ def register(sub, common) -> None:
     s.add_argument("--raw", action="store_true", help="include raw payload hex")
     s.set_defaults(func=cmd_get)
 
-    s = sub.add_parser("steps", parents=[common], help="history (steps, temperature, heart rate, counter, stopwatch): show, save to CSV, or save + clear")
+    s = sub.add_parser("history", parents=[common], help="history (steps, temperature, heart rate, counter, stopwatch): show, save to CSV, or save + clear")
     s.add_argument("--limit", type=int, help="show at most N records")
     s.add_argument("--save", nargs="?", const="", metavar="CSV",
                    help="append all records to CSV (default ~/.local/share/ollee/steps.csv)")
     s.add_argument("--clear", action="store_true",
                    help="after saving (and checking the file), delete the records from the watch")
-    s.set_defaults(func=cmd_steps)
+    s.set_defaults(func=cmd_history)
 
     s = sub.add_parser("backup", parents=[common], help="save every readable register to JSON")
     s.add_argument("-o", "--output", help="file path, or - for stdout")

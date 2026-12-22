@@ -10,9 +10,9 @@ import csv
 from pathlib import Path
 from typing import Any
 
-CSV_FIELDS = ["start", "end", "start_epoch", "end_epoch", "steps", "type_flags"]
+CSV_FIELDS = ["start", "end", "start_epoch", "end_epoch", "steps", "type"]
 HISTORY_FIELDS = ["kind", "start", "end", "start_epoch", "end_epoch", "value", "temperature_c", "bpm", "count",
-                  "type_flags"]
+                  "type"]
 
 
 def history_path(steps_path: Path) -> Path:
@@ -33,6 +33,12 @@ def append_steps_csv(path: Path, records: list[dict[str, Any]], fields: list[str
     new = [r for r in records if (r["start_epoch"], r["end_epoch"]) not in seen]
     path.parent.mkdir(parents=True, exist_ok=True)
     write_header = not path.exists() or path.stat().st_size == 0
+    if not write_header:
+        with path.open(newline="") as f:
+            header = next(csv.reader(f), [])
+        if header != fields:
+            raise ValueError(f"{path} has columns {','.join(header)}, expected {','.join(fields)}: "
+                             "fix its header line or use a new file")
     with path.open("a", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
         if write_header:

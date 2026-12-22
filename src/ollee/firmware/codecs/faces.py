@@ -32,7 +32,7 @@ FACE_NAMES = {
 def decode_faces(p: bytes) -> Decoded:
     # HIDDEN 00 = shown; confirmed on the user's watch (all faces on, all 00).
     # The older FreeOllee capture (2026-05-31) read this byte with the opposite meaning.
-    header, body = p[:HEADER_LEN], p[HEADER_LEN:]
+    body = p[HEADER_LEN:]
     faces = []
     for i in range(0, len(body) - len(body) % RECORD_LEN, RECORD_LEN):
         rec = body[i : i + RECORD_LEN]
@@ -41,14 +41,13 @@ def decode_faces(p: bytes) -> Decoded:
             {
                 "id": fid,
                 "name": FACE_NAMES.get(fid, f"unknown_0x{fid:02x}"),
-                "enabled": rec[IDX_HIDDEN] == 0,
+                "shown": rec[IDX_HIDDEN] == 0,
                 "favorite": rec[IDX_STARRED] != 0,
                 "slot": rec[IDX_SLOT],
-                "raw": rec.hex(" "),
             }
         )
     faces.sort(key=lambda f: (f["slot"], f["id"]))
-    out: Decoded = {"header": header.hex(" "), "faces": faces}
+    out: Decoded = {"faces": faces}
     if len(body) % RECORD_LEN:
         out["warnings"] = [f"{len(body) % RECORD_LEN} trailing bytes"]
     return out

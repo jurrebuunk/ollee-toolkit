@@ -43,11 +43,11 @@ h = bytes.fromhex
 # Factory settings: the 0x1F8-byte template at 0x08039a08 that 0x0800dc78 copies over the
 # settings (command 0x20 01). Values as the reads decode them.
 FACTORY_DEFAULTS = {
-    "world_time_offset_s": 21600,   # +6:00 - why a watch that was never set reads +6:00
-    "utc_offset_s": 3600,           # home offset +1:00 until the first sync
-    "settings_mask": 0x0206542D,    # bits 0, 2, 3, 5, 10, 12, 14, 17, 18, 25
+    "world_time_offset_seconds": 21600,   # +6:00 - why a watch that was never set reads +6:00
+    "utc_offset_seconds": 3600,     # home offset +1:00 until the first sync
+    "mask": "0x0206542d",           # bits 0, 2, 3, 5, 10, 12, 14, 17, 18, 25
     "step_goal": 5000,
-    "backlight_rgb": "#00ff00",
+    "backlight_color": "00ff00",
     "backlight_dim": 3,
     "autosleep_seconds": 5,
     "heart_rate_setting": 20,
@@ -61,9 +61,9 @@ WATCH: dict[str, bytes] = {
     "alarm": h("0000010c00020005ffffffff" + "0c000000" * 5),
     "timer": h("00050000"),
     "nametag": b"OLLEE ",
-    "activity": h("00000011"),
+    "history": h("00000011"),
     "face_settings": h("0000232814"),  # step goal 9000
-    "config": h("024e742d00000005ff0069ff000002"),
+    "settings": h("024e742d00000005ff0069ff000002"),
     "weekdays": h("000054604d4f545557455448465253415355"),
     "faces": h(
         "040000000000"

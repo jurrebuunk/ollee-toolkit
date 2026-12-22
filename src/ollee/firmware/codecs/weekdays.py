@@ -21,7 +21,7 @@ def decode_weekdays(p: bytes) -> Decoded:
     off = be_signed(p[0:4])
     names = p[4:].decode("ascii", "replace")
     return {
-        "world_time_offset_s": off,
+        "world_time_offset_seconds": off,
         "world_time_offset": fmt_offset(off),
         "weekday_labels": [names[i : i + 2] for i in range(0, len(names), 2)],
     }
@@ -75,7 +75,7 @@ def current(raw: bytes) -> tuple[int, list[str]]:
     d = decode_weekdays(raw)
     if "warnings" in d or len(d["weekday_labels"]) != 7:
         raise ValueError(f"unexpected weekday read-back {raw.hex(' ')}, refusing to write")
-    return d["world_time_offset_s"], d["weekday_labels"]
+    return d["world_time_offset_seconds"], d["weekday_labels"]
 
 
 def expected_readback(payload: bytes) -> bytes:

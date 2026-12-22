@@ -10,9 +10,9 @@ from ..extras import steps_csv
 from .base import Feature
 
 
-class Steps(Feature):
+class History(Feature):
     async def count(self) -> int:
-        return (await self._read("activity")).get("pending_records", 0)
+        return (await self._read("history"))["count"]
 
     async def read(self, limit: int | None = None) -> dict[str, Any]:
         """Pending records, oldest first. Nothing is deleted: they come back next time.
@@ -20,7 +20,7 @@ class Steps(Feature):
         Quirk ``step_times_local``: record times count the watch's local clock; ``start_utc`` /
         ``end_utc`` are added using the watch's current UTC offset (0x24), so records from before
         a DST change are off by that change."""
-        data = await self.w.activity(limit=limit)
+        data = await self.w.read_history_records(limit=limit)
         if self.firmware.has("clock") and data["records"]:
             import datetime as dt
             off = (await self.w.read("clock")).get("utc_offset_seconds")
@@ -37,7 +37,7 @@ class Steps(Feature):
         """Append all pending records to CSV: steps to ``path``, every other kind to
         history.csv next to it. With ``clear``, delete them from the watch only after
         every record is confirmed on disk (0x2D deletes all records that were read)."""
-        data = await self.w.activity()
+        data = await self.w.read_history_records()
         records = data["records"]
         broken = [r for r in records if "kind" not in r]
         if broken:
@@ -55,7 +55,7 @@ class Steps(Feature):
             missing = [r for r in records if (r["start_epoch"], r["end_epoch"]) not in on_disk]
             if missing:
                 raise RuntimeError(f"{len(missing)} record(s) not found in {path} after saving; not clearing")
-            await self.w.commit_activity()
+            await self.w.clear_history()
             out["cleared"] = True
             out["pending_after"] = await self.count()
         return out

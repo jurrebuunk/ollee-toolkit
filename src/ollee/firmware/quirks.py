@@ -2,7 +2,7 @@
 
 The code checks these by id (``firmware.has_quirk("config_stale_readback")``),
 so a future firmware that fixes one only needs ``until=`` here. Full write-ups
-(what was seen, the workaround, what a better fix would be): docs/QUIRKS.md.
+(what was seen, the workaround, what a better fix would be): docs/quirks.md.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ QUIRKS: list[Quirk] = [
     Quirk(
         "config_stale_readback", "Settings are saved about 0.5 s after the write", since=FW_00_01_11,
         tracker="https://github.com/jurrebuunk/ollee-toolkit/issues/1",
-        commands=("set_config", "config"), kind="workaround",
+        commands=("set_settings", "settings"), kind="workaround",
         seen="A 0x33 write is acked at once, but the firmware stages the bytes (0x08010368) and saves them from "
              "a 500 ms timer (event 0x2a -> 0x0801519e). A 0x32 read right after the write returns the old "
              "bytes. Measured on the watch 2026-12-20: the new bytes read back after 0.7 s. (Until then the "
@@ -90,7 +90,7 @@ QUIRKS: list[Quirk] = [
     Quirk(
         "step_record_per_connect", "Every connection closes a step record", since=FW_00_01_11,
         tracker="https://github.com/jurrebuunk/ollee-toolkit/issues/6",
-        commands=("activity", "activity_record"), kind="decoding",
+        commands=("history", "history_record"), kind="decoding",
         seen="Each BLE connect ends the current step record, so the queue grows by one per connection.",
         workaround="Documented; another reason to use one connection per run.",
         better="None on the toolkit side.",
@@ -98,7 +98,7 @@ QUIRKS: list[Quirk] = [
     Quirk(
         "step_times_local", "Step record times are watch-local, not UTC", since=FW_00_01_11,
         tracker="https://github.com/jurrebuunk/ollee-toolkit/issues/7",
-        commands=("activity_record",), kind="decoding",
+        commands=("history_record",), kind="decoding",
         seen="Start/end in 0x28 records count seconds of the watch's local clock.",
         workaround="Shown without a timezone and labelled watch-local; `steps` also adds start_utc/end_utc "
                    "using the watch's current UTC offset (0x24).",

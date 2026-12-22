@@ -60,7 +60,7 @@ async def sync_all(watch: Watch, *, lat: float, lon: float, forecast: list[dict[
     if forecast:
         out["weather"] = await watch.weather.set(forecast)
     if history_path is not None:
-        out["history"] = await watch.steps.save(history_path, clear=False)
+        out["history"] = await watch.history.save(history_path, clear=False)
     return out
 
 

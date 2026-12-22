@@ -1,5 +1,5 @@
-"""Commands found by firmware reverse engineering (0.4.0): multialarm, databank,
-weather, facesettings, backlight.
+"""Commands found by firmware reverse engineering: multi-alarm, databank, weather,
+face-settings, backlight, screen.
 
 Same rules as write.py: read-modify-write, --dry-run, auto-backup, read-back where
 the watch has a read command (weather and the live backlight have none).
@@ -17,7 +17,7 @@ from ..common import EXIT_OK, EXIT_USAGE, CliError, add_write_options, connect, 
 
 
 # -- Multi-Alarm (5 slots inside the 0x25 alarm write) -----------------------------------
-async def cmd_multialarm(args) -> int:
+async def cmd_multi_alarm(args) -> int:
     if args.slot is None:
         async with connect(args) as w:
             data = await w.read("alarm")
@@ -27,7 +27,7 @@ async def cmd_multialarm(args) -> int:
     if args.state is None and args.time is None and args.sound is None:
         raise CliError("nothing to change: give on|off|once, --time and/or --sound", EXIT_USAGE)
     async with connect(args) as w:
-        res = await w.multialarm.set_slot(args.slot, time=args.time, state=args.state, sound=args.sound,
+        res = await w.multi_alarm.set_slot(args.slot, time=args.time, state=args.state, sound=args.sound,
                                           dry_run=dry(args))
     emit_write(args, {"multi_alarm": res})
     return EXIT_OK
@@ -96,7 +96,7 @@ async def cmd_weather(args) -> int:
 
 
 # -- Steps / Heart Rate face settings (0x30 / 0x31) -----------------------------------------------
-async def cmd_facesettings(args) -> int:
+async def cmd_face_settings(args) -> int:
     if args.heart_rate is None and args.step_goal is None:
         async with connect(args) as w:
             data = await w.read("face_settings")
@@ -140,7 +140,7 @@ def register(sub, common) -> None:
     add_write_options(s)
     s.set_defaults(func=cmd_screen)
 
-    s = sub.add_parser("multialarm", parents=[common], help="show or change the 5 Multi-Alarm slots")
+    s = sub.add_parser("multi-alarm", parents=[common], help="show or change the 5 Multi-Alarm slots")
     s.add_argument("slot", nargs="?", type=int, choices=range(1, 6), metavar="SLOT", help="1-5 (omit to show)")
     s.add_argument("state", nargs="?", choices=alarm.SLOT_STATES,
                    help="off | on (every day) | once (rings once, then off; watch shows 'oS')")
@@ -148,7 +148,7 @@ def register(sub, common) -> None:
     s.add_argument("--sound", type=int, choices=range(alarm.SLOT_SOUNDS), metavar="0-14",
                    help="0 = default alarm sound, 1-14 other patterns")
     add_write_options(s)
-    s.set_defaults(func=cmd_multialarm)
+    s.set_defaults(func=cmd_multi_alarm)
 
     s = sub.add_parser("databank", parents=[common], help="show or set the Databank face entries (10 x 20 chars)")
     s.add_argument("slot", nargs="?", type=int, choices=range(10), metavar="SLOT", help="0-9 (omit to show)")
@@ -169,11 +169,11 @@ def register(sub, common) -> None:
     add_write_options(s)
     s.set_defaults(func=cmd_weather)
 
-    s = sub.add_parser("facesettings", parents=[common], help="daily step goal / Heart Rate face setting (0x30/0x31)")
+    s = sub.add_parser("face-settings", parents=[common], help="daily step goal / Heart Rate face setting (0x30/0x31)")
     s.add_argument("--step-goal", type=int, metavar="STEPS", help="daily step goal")
     s.add_argument("--heart-rate", type=int, choices=face_settings.HEART_RATE_VALUES)
     add_write_options(s)
-    s.set_defaults(func=cmd_facesettings)
+    s.set_defaults(func=cmd_face_settings)
 
     s = sub.add_parser("backlight", parents=[common], help="light the backlight in a colour now (0x22)")
     s.add_argument("colour", metavar="RRGGBB")

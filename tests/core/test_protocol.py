@@ -12,7 +12,7 @@ def h(s: str) -> bytes:
 
 
 def test_set_clock_golden_vector():
-    # docs/reference/ollee-ble-protocol.md: now=1783729820, offset=-21600, lat=40140, lon=-105144
+    # FreeOllee-Faces protocol doc: now=1783729820, offset=-21600, lat=40140, lon=-105144
     payload = struct.pack("<IiiiHH", 1783729820, -21600, 40140, -105144, 0x0003, 0xFFFF)
     assert protocol.build(0x23, payload).hex() == "001aaa55fb5302239c8e516aa0abffffcc9c00004865feff0300ffff"
 

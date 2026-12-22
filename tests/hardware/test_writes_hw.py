@@ -46,18 +46,18 @@ async def _reconnect(watch):
 @pytest.mark.parametrize("change", ["backlight", "autosleep"])
 async def test_config(watch, change):
     """Quirk config_stale_readback: write_verified waits for the delayed save; a reconnect confirms it stuck."""
-    orig = await watch.read_payload("config")
+    orig = await watch.read_payload("settings")
     cur = config.decode_config(orig)
     if change == "backlight":
         new = config.apply_config(orig, backlight=(255, 0, 0))
     else:
         new = config.apply_config(orig, bits={6: not cur["autosleep"]},
                                   autosleep_seconds=30 if cur["autosleep_seconds"] != 30 else 60)
-    r = await watch.write_verified(T("set_config"), new)
+    r = await watch.write_verified(T("set_settings"), new)
     assert r["verified"] is True
     await _reconnect(watch)
-    after = await watch.read_payload("config")
-    await watch.write(T("set_config"), orig)  # put it back (checked by the session teardown)
+    after = await watch.read_payload("settings")
+    await watch.write(T("set_settings"), orig)  # put it back (checked by the session teardown)
     assert after == new, f"sent {new.hex(' ')}, watch has {after.hex(' ')}"
 
 
@@ -68,7 +68,7 @@ async def test_worldtime_labels_and_badge(watch):
                              weekdays.encode_weekdays(3600 if off != 3600 else 7200, labels), orig)
     assert ch["after"]["weekday_labels"] == labels  # labels kept while offset changes
     b = await watch.weekdays.set_badge(3, labels)
-    assert b["after"]["weekday_labels"] == ["3 "] * 7 and b["after"]["world_time_offset_s"] == off
+    assert b["after"]["weekday_labels"] == ["3 "] * 7 and b["after"]["world_time_offset_seconds"] == off
     b = await watch.weekdays.set_badge(0, labels)
     assert b["after"]["raw"] == orig.hex(" ")
 
@@ -78,7 +78,7 @@ async def test_faces_hide_favorite_order(watch):
     new = faces.apply_faces(orig, hide=["poker"], favorite="timer", order=["timer"])
     ch, back = await _roundtrip(watch, "faces", T("set_faces"), new, orig)
     f = {x["name"]: x for x in ch["after"]["faces"]}
-    assert not f["poker"]["enabled"] and f["timer"]["favorite"] and f["timer"]["slot"] == 1
+    assert not f["poker"]["shown"] and f["timer"]["favorite"] and f["timer"]["slot"] == 1
     assert back["after"]["raw"] == orig.hex(" ")  # same weekday, so byte 0 matches again
 
 
@@ -119,5 +119,5 @@ async def test_timer_quick(watch):
 
 @pytest.mark.skipif(not os.environ.get("OLLEE_HW_CLEAR_STEPS"), reason="deletes step history: set OLLEE_HW_CLEAR_STEPS=1")
 async def test_steps_save_and_clear(watch, tmp_path):
-    r = await watch.steps.save(tmp_path / "steps.csv", clear=True)
+    r = await watch.history.save(tmp_path / "steps.csv", clear=True)
     assert r["cleared"] or r["read"] == 0

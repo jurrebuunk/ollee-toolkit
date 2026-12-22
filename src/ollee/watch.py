@@ -6,7 +6,7 @@
         async with ollee.connect("00:80:E1:XX:XX:XX") as w:   # detects the firmware
             print(w.firmware.version, await w.status())
             await w.alarm.set(time="07:00", days=["Mon", "Tue", "Wed", "Thu", "Fri"])
-            await w.multialarm.set_slot(2, time="06:15", state="on")
+            await w.multi_alarm.set_slot(2, time="06:15", state="on")
             await w.databank.set(3, "Buy milk")
 
     asyncio.run(main())
@@ -34,7 +34,7 @@ class Watch(Session):
         return features.Alarm(self)
 
     @cached_property
-    def multialarm(self) -> features.MultiAlarm:
+    def multi_alarm(self) -> features.MultiAlarm:
         return features.MultiAlarm(self)
 
     @cached_property
@@ -82,8 +82,8 @@ class Watch(Session):
         return features.Screen(self)
 
     @cached_property
-    def steps(self) -> features.Steps:
-        return features.Steps(self)
+    def history(self) -> features.History:
+        return features.History(self)
 
     @classmethod
     def ble(cls, address: str, *, connect_timeout: float = 20.0, **kw) -> Watch:

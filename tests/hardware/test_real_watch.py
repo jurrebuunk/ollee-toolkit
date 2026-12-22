@@ -26,7 +26,7 @@ def T(name: str) -> int:
     return resolve().command(name).target
 
 pytestmark = [pytest.mark.hardware, pytest.mark.asyncio(loop_scope="session")]
-STATIC = ["alarm", "timer", "nametag", "face_settings", "config", "databank", "weekdays", "faces", "connection_interval"]
+STATIC = ["alarm", "timer", "nametag", "face_settings", "settings", "databank", "weekdays", "faces", "connection_interval"]
 
 
 @pytest_asyncio.fixture(scope="session", loop_scope="session")
@@ -44,7 +44,7 @@ async def test_every_register_answers_cleanly(snapshot):
 async def test_version_and_battery(snapshot):
     v = snapshot["version"]
     assert re.fullmatch(r"\d\d\.\d\d\.\d{4}\.\d\d\.\d\d", v["firmware"])
-    assert v["hw_version"] and v["fw_version"]
+    assert v["hardware"] and v["firmware"]
     assert 2000 <= v["battery_mv"] <= 3400 and 0 <= v["battery_percent"] <= 100
 
 
@@ -65,14 +65,14 @@ async def test_nametag(snapshot):
 
 
 async def test_config(snapshot):
-    c = snapshot["config"]
+    c = snapshot["settings"]
     assert c["autosleep_seconds"] in config_codec.AUTOSLEEP_PERIODS
-    assert re.fullmatch(r"#[0-9a-f]{6}", c["backlight_rgb"])
+    assert re.fullmatch(r"#[0-9a-f]{6}", c["backlight_color"])
 
 
 async def test_weekdays(snapshot):
     w = snapshot["weekdays"]
-    assert len(w["weekday_labels"]) == 7 and abs(w["world_time_offset_s"]) <= 18 * 3600
+    assert len(w["weekday_labels"]) == 7 and abs(w["world_time_offset_seconds"]) <= 18 * 3600
 
 
 async def test_faces(snapshot):
@@ -91,12 +91,12 @@ async def test_registers_are_stable(watch, snapshot):
 
 
 async def test_step_history_is_read_without_deleting(watch):
-    before = (await watch.read("activity"))["pending_records"]
-    data = await watch.activity(limit=3)
+    before = (await watch.read("history"))["count"]
+    data = await watch.history.read(limit=3)
     assert data["committed"] is False and len(data["records"]) == min(before, 3)
     for r in data["records"]:
         assert "warnings" not in r and r["end_epoch"] >= r["start_epoch"] and r["steps"] >= 0
-    after = (await watch.read("activity"))["pending_records"]
+    after = (await watch.read("history"))["count"]
     assert after >= before  # nothing was removed
 
 
@@ -116,7 +116,7 @@ async def test_bootloader_target_refused_before_any_io(watch):
         with pytest.raises(UnsafeTarget):
             await watch.request(T("enter_bootloader"))
         with pytest.raises(UnsafeTarget):
-            await watch.request(T("commit_activity"))
+            await watch.request(T("clear_history"))
     finally:
         watch.link.write = real_write
     assert (await watch.status())["firmware"]  # link still fine afterwards

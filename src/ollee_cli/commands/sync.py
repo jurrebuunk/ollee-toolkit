@@ -35,7 +35,7 @@ async def cmd_sync(args) -> int:
     tide = cfg.get("tide_interval_min")
     payload = clock.encode_clock(int(time.time()), local_utc_offset(), lat, lon, tide)  # validates first
     if args.dry_run:
-        emit_write(args, {"clock": {"dry_run": True, "target": "0x23", "would_send": payload.hex(" ")}})
+        emit_write(args, {"clock": {"command": "set_clock", "dry_run": True, "target": "0x23", "would_send": payload.hex(" ")}})
         return EXIT_OK
     forecast, notes = None, []
     if args.all:

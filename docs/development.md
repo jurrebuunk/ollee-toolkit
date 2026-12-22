@@ -39,7 +39,7 @@ src/ollee/
   ops.py          multi-step jobs: sync, sync_all, restore, auto-backup
   extras/         not protocol: Open-Meteo weather, history CSV
 src/ollee_cli/    the `ollee` command (calls the library only)
-tools/            gen_docs.py (+ gen_status.py), compare_firmware.py, file_quirk_issues.py
+tools/            gen_docs.py, compare_firmware.py, file_quirk_issues.py
 nix/package.nix   the Nix package (used by flake.nix)
 ```
 
@@ -52,8 +52,9 @@ nix/package.nix   the Nix package (used by flake.nix)
 5. Tests in `tests/cli` or `tests/firmware`, a write → verify → restore test in `tests/hardware`.
 6. Odd firmware behaviour goes in `firmware/quirks.py` (checked with `firmware.has_quirk(id)`), never as
    a hidden special case; file it with `python tools/file_quirk_issues.py --repo OWNER/NAME --apply`.
-7. Update `docs/FEATURES.md` / `docs/status.toml`, then `python tools/gen_docs.py` (regenerates the command
-   table, `docs/QUIRKS.md` and the README status block; a test fails while they are out of date).
+7. `python tools/gen_docs.py`: regenerates the command table (`docs/protocol.md`), the settings bit table
+   (`docs/settings.md`), the CLI and `--json` tables (`docs/scripting.md`) and `docs/quirks.md`; a test
+   fails while they are out of date. Changing a `--json` key or CLI flag after 1.0 is a breaking change.
 
 ## Adding a firmware version
 
@@ -67,10 +68,9 @@ nix/package.nix   the Nix package (used by flake.nix)
 
 ## Research workflow
 
-Firmware evidence lives in [FINDINGS.md](FINDINGS.md) (addresses for every claim). Raw material (firmware
-images, Ghidra project, dumps, helper scripts) stays in a local, gitignored `research/` folder: base
-address `0x08007000`, Thumb-2, settings struct in RAM at `0x200035ec`, settings bits read through
-`0x0800dfa8(mask)`. Check every claim from an analysis session against the firmware before implementing it.
+Firmware evidence lives in [firmware.md](firmware.md) (addresses for every claim). Raw material (firmware
+images, Ghidra project, dumps, helper scripts, progress tracking) stays in a local, gitignored `research/`
+folder. Check every claim from an analysis session against the firmware before implementing it.
 
 Naming what the firmware alone can't name:
 

@@ -96,7 +96,7 @@ def test_faces_rmw():
     raw = FakeLink().replies[0x37]
     p = faces.apply_faces(raw, show=["alarm"], hide=["poker"], favorite="timer", order=["timer", "alarm"])
     f = {x["name"]: x for x in faces_codec.decode_faces(p)["faces"]}
-    assert f["alarm"]["enabled"] and not f["poker"]["enabled"]
+    assert f["alarm"]["shown"] and not f["poker"]["shown"]
     assert f["timer"]["favorite"] and not f["steps"]["favorite"]
     assert f["timer"]["slot"] == 1 and f["alarm"]["slot"] == 2
     assert sorted(x["slot"] for x in f.values()) == list(range(1, len(f) + 1))
@@ -158,11 +158,11 @@ async def test_save_steps_then_clear(tmp_path):
     link = FakeLink()
     path = tmp_path / "steps.csv"
     async with Watch(link) as w:
-        r = await w.steps.save(path)
+        r = await w.history.save(path)
         assert r["read"] == 2 and r["new_in_file"] == 2 and not r["cleared"]
         assert all(f.target != 0x2D for f in link.writes)
     async with Watch(link) as w:
-        r = await w.steps.save(path, clear=True)
+        r = await w.history.save(path, clear=True)
         assert r["new_in_file"] == 0 and r["cleared"] and r["pending_after"] == 0
     assert len(path.read_text().strip().splitlines()) == 3  # header + 2 records, no duplicates
 
@@ -184,7 +184,7 @@ def test_cli_nametag_and_dry_run(capsys):
 
 def test_cli_settings_alarm_timer_faces(capsys):
     code, out = run(capsys, "settings", "--backlight", "ff8800", "--autosleep", "on")
-    assert code == 0 and out["config"]["after"]["backlight_rgb"] == "#ff8800"
+    assert code == 0 and out["settings"]["after"]["backlight_color"] == "ff8800"
     code, out = run(capsys, "alarm", "on", "--time", "6:45", "--days", "weekdays")
     assert code == 0 and out["alarm"]["after"]["time"] == "06:45"
     code, out = run(capsys, "timer", "--quick", "3:00", "--slots", "1:00,0:30")
@@ -196,8 +196,8 @@ def test_cli_settings_alarm_timer_faces(capsys):
 
 
 def test_cli_worldtime_weekdays_badge(capsys):
-    code, out = run(capsys, "worldtime", "-5:30")
-    assert code == 0 and out["weekdays"]["after"]["world_time_offset"] == "-5:30"
+    code, out = run(capsys, "world-time", "-5:30")
+    assert code == 0 and out["world_time"]["after"]["world_time_offset"] == "-5:30"
     code, out = run(capsys, "badge", "4")
     assert out["badge"]["after"]["weekday_labels"] == ["4 "] * 7
     code, out = run(capsys, "badge", "0")
@@ -220,7 +220,7 @@ def test_cli_restore(capsys, tmp_path):
 
 
 def test_cli_steps_save(capsys, tmp_path):
-    code, out = run(capsys, "steps", "--save", str(tmp_path / "s.csv"))
+    code, out = run(capsys, "history", "--save", str(tmp_path / "s.csv"))
     assert code == 0 and out["new_in_file"] == 2 and not out["cleared"]
 
 
@@ -308,3 +308,18 @@ async def test_alarm_readback_ignores_rings_today_byte():
     async with Watch(link) as w:
         res = await w.alarm.set(time="06:30")
         assert res["verified"] is True
+
+
+def test_csv_refuses_a_file_with_other_columns(tmp_path):
+    from ollee.extras.steps_csv import append_steps_csv
+    p = tmp_path / "steps.csv"
+    p.write_text("start,end,start_epoch,end_epoch,steps,type_flags\r\n")
+    with pytest.raises(ValueError, match="columns"):
+        append_steps_csv(p, [{"start_epoch": 1, "end_epoch": 2, "steps": 3}])
+
+
+def test_fake_watch_never_writes_the_real_data_dir(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
+    assert main(["history", "--save", "--fake", "--json"]) == 0
+    assert not list(tmp_path.iterdir())

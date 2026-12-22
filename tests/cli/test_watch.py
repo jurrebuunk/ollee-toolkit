@@ -14,8 +14,8 @@ from ollee.firmware import resolve
 async def test_status_firmware_and_battery():
     async with Watch(FakeLink()) as w:
         s = await w.status()
-    assert s["firmware"] == "01.05.0000.01.11"
-    assert s["battery_mv"] == 2843 and s["battery_v"] == 2.843
+    assert s["firmware"] == "00.01.11" and s["hardware"] == "01.05.00"
+    assert s["battery_mv"] == 2843
 
 
 async def test_alarm_decode_from_capture():
@@ -28,13 +28,13 @@ async def test_alarm_decode_from_capture():
 
 async def test_config_weekdays_faces():
     async with Watch(FakeLink()) as w:
-        c = await w.read("config")
+        c = await w.read("settings")
         wd = await w.read("weekdays")
         f = await w.read("faces")
     assert c["autosleep"] is False and c["autosleep_seconds"] == 120
     assert wd["world_time_offset"] == "+9:00"
     assert wd["weekday_labels"][0] == "MO"
-    disabled = {x["name"] for x in f["faces"] if not x["enabled"]}
+    disabled = {x["name"] for x in f["faces"] if not x["shown"]}
     assert disabled == {"alarm", "stopwatch", "timer", "sun_moon", "world_time"}
 
 
@@ -51,9 +51,9 @@ def test_negative_world_offset():
 async def test_backup_has_every_register():
     async with Watch(FakeLink()) as w:
         b = await w.backup()
-    assert b["format"] == "ollee-backup/1" and b["firmware"] == "01.05.0000.01.11"
+    assert b["format"] == "ollee-backup/1" and b["firmware"] == "00.01.11"
     assert set(b["registers"]) == set(resolve().reads)
-    assert "activity_record" not in b["registers"]  # cursor read, never part of backup
+    assert "history_record" not in b["registers"]  # cursor read, never part of backup
     assert all("raw" in r for r in b["registers"].values())
 
 
@@ -109,8 +109,8 @@ REAL_FACES = bytes.fromhex(
 
 def test_real_version_split_and_battery():
     v = version_codec.decode_version(REAL_VERSION)
-    assert v["firmware"] == "01.05.0000.01.11"
-    assert v["hw_version"] == "01.05.00" and v["fw_version"] == "00.01.11"
+    assert v["reported"] == "01.05.0000.01.11"
+    assert v["hardware"] == "01.05.00" and v["firmware"] == "00.01.11"
     assert v["battery_mv"] == 2827 and v["battery_percent"] == 71
 
 
@@ -123,7 +123,7 @@ def test_real_alarm_monday_and_trailer():
 
 def test_real_faces_all_enabled_steps_favorite():
     f = faces_codec.decode_faces(REAL_FACES)["faces"]
-    assert len(f) == 17 and all(x["enabled"] for x in f)
+    assert len(f) == 17 and all(x["shown"] for x in f)
     assert [x["name"] for x in f if x["favorite"]] == ["steps"]
     assert [x["slot"] for x in f] == sorted(x["slot"] for x in f)
     assert {"multi_alarm", "weather", "databank"} <= {x["name"] for x in f}
@@ -138,12 +138,12 @@ def test_timer_quick_and_slots():
 async def test_activity_reads_without_deleting():
     link = FakeLink()
     async with Watch(link) as w:
-        a = await w.activity()
-    assert a["pending_records"] == 2 and not a["committed"]
+        a = await w.history.read()
+    assert a["count"] == 2
     assert [r["steps"] for r in a["records"]] == [1234, 567]
     assert all(f.target != 0x2D for f in link.writes)
     async with Watch(link) as w:  # still there on the next connection
-        assert (await w.activity())["pending_records"] == 2
+        assert (await w.history.read())["count"] == 2
 
 
 async def test_library_refuses_bootloader_and_guards_commit():
@@ -164,15 +164,15 @@ def test_cli_raw_guards(capsys):
 
 
 def test_cli_steps_json(capsys):
-    assert main(["steps", "--fake", "--json"]) == 0
+    assert main(["history", "--fake", "--json"]) == 0
     out = json.loads(capsys.readouterr().out)
-    assert out["pending_records"] == 2 and out["committed"] is False
+    assert out["count"] == 2
 
 
 async def test_history_records_get_utc_times():
     from ollee import FakeLink, Watch
     async with Watch(FakeLink()) as w:
-        data = await w.steps.read()
+        data = await w.history.read()
     assert data["utc_offset_seconds"] == 3600
     r = data["records"][0]
     assert r["start_utc"].endswith("+00:00") and r["start_utc"].startswith("2025-12-06T04:46:40")

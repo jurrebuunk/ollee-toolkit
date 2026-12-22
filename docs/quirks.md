@@ -28,7 +28,7 @@ Verified firmware: 00.01.11.
 <a id="config_stale_readback"></a>
 ## Settings are saved about 0.5 s after the write
 
-`config_stale_readback` · workaround · firmware 00.01.11+ · commands: `set_config`, `config`
+`config_stale_readback` · workaround · firmware 00.01.11+ · commands: `set_settings`, `settings`
 
 **Seen:** A 0x33 write is acked at once, but the firmware stages the bytes (0x08010368) and saves them from a 500 ms timer (event 0x2a -> 0x0801519e). A 0x32 read right after the write returns the old bytes. Measured on the watch 2026-12-20: the new bytes read back after 0.7 s. (Until then the toolkit read immediately and wrongly concluded it needed a reconnect.)
 
@@ -106,7 +106,7 @@ Verified firmware: 00.01.11.
 <a id="step_record_per_connect"></a>
 ## Every connection closes a step record
 
-`step_record_per_connect` · decoding · firmware 00.01.11+ · commands: `activity`, `activity_record`
+`step_record_per_connect` · decoding · firmware 00.01.11+ · commands: `history`, `history_record`
 
 **Seen:** Each BLE connect ends the current step record, so the queue grows by one per connection.
 
@@ -119,7 +119,7 @@ Verified firmware: 00.01.11.
 <a id="step_times_local"></a>
 ## Step record times are watch-local, not UTC
 
-`step_times_local` · decoding · firmware 00.01.11+ · commands: `activity_record`
+`step_times_local` · decoding · firmware 00.01.11+ · commands: `history_record`
 
 **Seen:** Start/end in 0x28 records count seconds of the watch's local clock.
 

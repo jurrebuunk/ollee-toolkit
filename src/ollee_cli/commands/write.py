@@ -1,4 +1,4 @@
-"""Write commands: nametag, settings, worldtime, weekdays, badge, alarm, timer, faces, button.
+"""Write commands: nametag, settings, world-time, weekdays, badge, alarm, timer, faces, press.
 
 Every write is read-modify-write where the register is shared, supports
 --dry-run, is preceded by an automatic backup (first write of the run), and is
@@ -60,16 +60,16 @@ async def cmd_settings(args) -> int:
         raise CliError("nothing to change: see `ollee settings --help` for the settings", EXIT_USAGE)
     async with connect(args) as w:
         res = await w.settings.set(**changes, dry_run=dry(args))
-    emit_write(args, {"config": res})
+    emit_write(args, {"settings": res})
     return EXIT_OK
 
 
 # -- world time / weekday labels / badge -----------------------------------------------
-async def cmd_worldtime(args) -> int:
+async def cmd_world_time(args) -> int:
     off_new = weekdays.parse_offset(args.offset)
     async with connect(args) as w:
-        res = await w.weekdays.set_worldtime(off_new, dry_run=dry(args))
-    emit_write(args, {"weekdays": res})
+        res = await w.weekdays.set_world_time(off_new, dry_run=dry(args))
+    emit_write(args, {"world_time": res})
     return EXIT_OK
 
 
@@ -201,12 +201,6 @@ async def cmd_faces(args) -> int:
     return EXIT_OK
 
 
-# -- button ----------------------------------------------------------------------------
-async def cmd_button(args) -> int:
-    async with connect(args) as w:
-        res = await w.button.press(args.action, dry_run=dry(args))
-    emit_write(args, {"button": res})
-    return EXIT_OK
 
 
 async def cmd_press(args) -> int:
@@ -230,7 +224,7 @@ def register(sub, common) -> None:
     add_write_options(s)
     s.set_defaults(func=cmd_nametag)
 
-    s = sub.add_parser("settings", parents=[common], help="auto-sleep and backlight colour")
+    s = sub.add_parser("settings", parents=[common], help="watch settings (read-modify-write); see --help for all")
     s.add_argument("--autosleep-seconds", type=int, choices=config.AUTOSLEEP_PERIODS)
     s.add_argument("--backlight", metavar="RRGGBB", help="backlight colour, e.g. 0069ff")
     s.add_argument("--dim", type=int, choices=range(config.MAX_DIM + 1), metavar="0-8",
@@ -249,10 +243,10 @@ def register(sub, common) -> None:
     add_write_options(s)
     s.set_defaults(func=cmd_settings)
 
-    s = sub.add_parser("worldtime", parents=[common], help="set the World Time face offset (e.g. +9, -5:30)")
+    s = sub.add_parser("world-time", parents=[common], help="set the World Time face offset (e.g. +9, -5:30)")
     s.add_argument("offset")
     add_write_options(s)
-    s.set_defaults(func=cmd_worldtime)
+    s.set_defaults(func=cmd_world_time)
 
     s = sub.add_parser("weekdays", parents=[common], help="set the 7 weekday labels (none = MO..SU)")
     s.add_argument("labels", nargs="*", metavar="LABEL")
@@ -295,7 +289,3 @@ def register(sub, common) -> None:
     add_write_options(s)
     s.set_defaults(func=cmd_faces)
 
-    s = sub.add_parser("button", parents=[common], help="remote action: " + ", ".join(button.ACTIONS))
-    s.add_argument("action", choices=list(button.ACTIONS))
-    add_write_options(s)
-    s.set_defaults(func=cmd_button)

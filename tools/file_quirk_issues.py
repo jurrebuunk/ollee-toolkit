@@ -4,7 +4,7 @@
     python tools/file_quirk_issues.py --repo OWNER/NAME --apply [--gh "nix shell nixpkgs#gh -c gh"]
 
 With --apply it runs `gh issue create` for each quirk without a ``tracker``, writes the
-issue URL into src/ollee/firmware/quirks.py (``tracker="…"``) and regenerates docs/QUIRKS.md.
+issue URL into src/ollee/firmware/quirks.py (``tracker="…"``) and regenerates docs/quirks.md.
 The issue body is the quirk's own write-up: what was seen, the workaround now, the better fix.
 """
 
@@ -34,7 +34,7 @@ def body(q) -> str:
         f"**Seen**\n{q.seen}\n\n"
         f"**Workaround in the toolkit now**\n{q.workaround}\n\n"
         f"**Better fix to try**\n{q.better}\n\n"
-        f"Write-up: `docs/QUIRKS.md#{q.id}`, entry in `src/ollee/firmware/quirks.py`.\n"
+        f"Write-up: `docs/quirks.md#{q.id}`, entry in `src/ollee/firmware/quirks.py`.\n"
         f"Done when the workaround can be removed or narrowed (set `until=` on the quirk for firmware that "
         f"no longer needs it)."
     )

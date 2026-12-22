@@ -24,14 +24,14 @@ def _ascii_field(p: bytes, sl: slice) -> str | None:
 def decode_version(p: bytes) -> Decoded:
     m = _VERSION_RE.search(p)
     out: Decoded = {
-        "firmware": m.group().decode() if m else None,
-        "hw_version": _ascii_field(p, HW_SLICE),
-        "fw_version": _ascii_field(p, FW_SLICE),
+        "firmware": _ascii_field(p, FW_SLICE),
+        "hardware": _ascii_field(p, HW_SLICE),
+        "reported": m.group().decode() if m else None,  # hardware + firmware as the watch sends it
     }
     if len(p) >= BATTERY_OFFSET + 2:
         mv = be(p[BATTERY_OFFSET : BATTERY_OFFSET + 2])
         pct = (mv - BATTERY_EMPTY_MV) * 100 / (BATTERY_FULL_MV - BATTERY_EMPTY_MV)
-        out.update(battery_mv=mv, battery_v=round(mv / 1000, 3), battery_percent=max(0, min(100, round(pct))))
+        out.update(battery_mv=mv, battery_percent=max(0, min(100, round(pct))))
     else:
         out["battery_mv"] = None
     return out

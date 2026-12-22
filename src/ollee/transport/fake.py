@@ -59,13 +59,18 @@ class FakeLink:
                 asyncio.get_running_loop().call_soon(self._reply, frame.target + 0x20, self.replies[frame.target])
 
     def _persist(self, target: int, payload: bytes) -> None:
+        if target == 0x23 and len(payload) >= 8:  # set clock: the clock read shows local time + offset
+            unix = int.from_bytes(payload[0:4], "little")
+            off = int.from_bytes(payload[4:8], "little", signed=True)
+            self.replies[0x24] = ((unix + off) & 0xFFFFFFFF).to_bytes(4, "little") + payload[4:8]
+            return
         cmd = self.firmware.writes.get(target)
         if cmd is None:
             return
         read = self.firmware.command(cmd.readback)
         back = cmd.expected(payload)
         if cmd.name == "set_timers":
-            back = back + b"\x00"  # read is [h, m, s, mode]; mode not sticky
+            back = back[:3] + bytes([2 if payload[3] else 0])  # read is [h, m, s, state]: 2 = running
         self.replies[read.target] = back
 
     def _later(self, target: int, payload: bytes) -> None:

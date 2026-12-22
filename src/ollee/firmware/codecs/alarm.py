@@ -30,7 +30,6 @@ def decode_alarm(p: bytes) -> Decoded:
         "snooze": bool(p[2]),
         "time": f"{p[3]:02d}:{p[4]:02d}",
         "days": [WEEKDAY_NAMES[i - 1] for i in range(1, 8) if p[5] >> i & 1],
-        "day_mask": f"0x{p[5]:02x}",
         "chime_tone": p[6],
         "snooze_minutes": p[7],
         "chime_hours": [h for h in range(24) if hour_mask >> h & 1],
