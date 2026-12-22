@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ollee"
-version = "1.0.0rc1"
+version = "1.0.0rc2"
 description = "Talk to an Ollee Watch from Python: firmware command set, per-version support, and the `ollee` CLI"
 readme = "README.md"
 license = "GPL-3.0-or-later"

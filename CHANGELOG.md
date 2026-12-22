@@ -4,7 +4,7 @@ All versions target Ollee Watch firmware **00.01.11** (tested on hardware 01.05.
 From 1.0.0rc1 the CLI, `--json` output, exit codes and Python API are the stable interface
 ([docs/scripting.md](docs/scripting.md)); release candidates only change them to fix problems.
 
-## Unreleased
+## 1.0.0rc2 — 2026-12-22 (release candidate)
 
 - **Breaking (`--json`)**: one form per value. Removed `reported` (version), `world_time_offset` (use
   `world_time_offset_seconds`), `quick_timer` (use `quick_timer_seconds`). History records: `value` is in
