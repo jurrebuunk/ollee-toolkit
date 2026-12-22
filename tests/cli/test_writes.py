@@ -135,7 +135,7 @@ async def test_sync_keeps_world_time_and_sets_badge():
         r = await ops.sync(w, lat=52.37, lon=4.9, badge=3, now=1783729820, utc_offset_s=3600)
         assert r["clock"]["utc_offset"] == "+1:00"
         wd = await w.read("weekdays")
-        assert wd["world_time_offset"] == "+9:00" and wd["weekday_labels"] == ["3 "] * 7
+        assert wd["world_time_offset_seconds"] == 9 * 3600 and wd["weekday_labels"] == ["3 "] * 7
         await w.weekdays.set_badge(0)
         assert (await w.read("weekdays"))["weekday_labels"][0] == "MO"
     clock_frames = [f for f in link.writes if f.target == 0x23]
@@ -188,7 +188,7 @@ def test_cli_settings_alarm_timer_faces(capsys):
     code, out = run(capsys, "alarm", "on", "--time", "6:45", "--days", "weekdays")
     assert code == 0 and out["alarm"]["after"]["time"] == "06:45"
     code, out = run(capsys, "timer", "--quick", "3:00", "--slots", "1:00,0:30")
-    assert code == 0 and out["timer"]["after"]["quick_timer"] == "0:03:00" and "note" not in out
+    assert code == 0 and out["timer"]["after"]["quick_timer_seconds"] == 180 and "note" not in out
     code, out = run(capsys, "faces", "--hide", "poker,blackjack", "--favorite", "alarm")
     assert code == 0 and out["faces"]["verified"]
     assert run(capsys, "settings")[0] == 2
@@ -197,7 +197,7 @@ def test_cli_settings_alarm_timer_faces(capsys):
 
 def test_cli_worldtime_weekdays_badge(capsys):
     code, out = run(capsys, "world-time", "-5:30")
-    assert code == 0 and out["world_time"]["after"]["world_time_offset"] == "-5:30"
+    assert code == 0 and out["world_time"]["after"]["world_time_offset_seconds"] == -19800
     code, out = run(capsys, "badge", "4")
     assert out["badge"]["after"]["weekday_labels"] == ["4 "] * 7
     code, out = run(capsys, "badge", "0")
@@ -315,7 +315,8 @@ def test_csv_refuses_a_file_with_other_columns(tmp_path):
     p = tmp_path / "steps.csv"
     p.write_text("start,end,start_epoch,end_epoch,steps,type_flags\r\n")
     with pytest.raises(ValueError, match="columns"):
-        append_steps_csv(p, [{"start_epoch": 1, "end_epoch": 2, "steps": 3}])
+        append_steps_csv(p, [{"type": 0, "kind": "steps", "start": "2026-01-01T00:00:00",
+                              "end": "2026-01-01T01:00:00", "value": 3}])
 
 
 def test_fake_watch_never_writes_the_real_data_dir(tmp_path, monkeypatch, capsys):

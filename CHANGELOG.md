@@ -4,6 +4,14 @@ All versions target Ollee Watch firmware **00.01.11** (tested on hardware 01.05.
 From 1.0.0rc1 the CLI, `--json` output, exit codes and Python API are the stable interface
 ([docs/scripting.md](docs/scripting.md)); release candidates only change them to fix problems.
 
+## Unreleased
+
+- **Breaking (`--json`)**: one form per value. Removed `reported` (version), `world_time_offset` (use
+  `world_time_offset_seconds`), `quick_timer` (use `quick_timer_seconds`). History records: `value` is in
+  the kind's unit (steps, °C, bpm, count, seconds); `steps`, `temperature_c`, `bpm`, `count`, `elapsed_s`,
+  `start_epoch` and `end_epoch` are gone. The history CSV columns are unchanged.
+- README: "Coverage" tile grids are back (no percentages).
+
 ## 1.0.0rc1 — 2026-12-22 (release candidate)
 
 Names and structure reviewed and frozen for scripting. **Breaking renames** (no aliases):

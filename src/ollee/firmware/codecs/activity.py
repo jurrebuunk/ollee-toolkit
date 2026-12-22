@@ -45,21 +45,26 @@ def decode_activity_record(p: bytes) -> Decoded:
         "kind": kind,
         "start": _local(start),
         "end": _local(end) if end else None,
-        "start_epoch": start,
-        "end_epoch": end,
-        "value": value,
+        "value": to_value(kind, value),
     }
-    if kind == "steps":
-        out["steps"] = value
-    elif kind == "temperature":
-        out["temperature_c"] = round(value / 100, 2)
-    elif kind == "heart_rate":
-        out["bpm"] = value
-    elif kind == "counter":
-        out["count"] = value
-    elif kind == "stopwatch":
-        out["elapsed_s"] = round(value / 1000, 3)
     return out
+
+
+# value per kind, in its natural unit: steps, °C, bpm, count, seconds
+SCALE = {"temperature": 100, "stopwatch": 1000}
+
+
+def to_value(kind: str, raw: int) -> int | float:
+    return round(raw / SCALE[kind], 3) if kind in SCALE else raw
+
+
+def raw_value(kind: str, value: int | float) -> int:
+    return round(value * SCALE[kind]) if kind in SCALE else int(value)
+
+
+def local_epoch(local_iso: str) -> int:
+    """Watch-local ISO time back to the watch's own seconds counter."""
+    return int(dt.datetime.fromisoformat(local_iso).replace(tzinfo=dt.timezone.utc).timestamp())
 
 
 KINDS = {0: "steps", 1: "temperature", 2: "heart_rate", 3: "counter", 6: "stopwatch"}

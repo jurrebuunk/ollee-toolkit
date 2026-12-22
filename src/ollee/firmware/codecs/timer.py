@@ -11,7 +11,6 @@ def decode_timer(p: bytes) -> Decoded:
     if w := too_short(p, 4):
         return w
     out: Decoded = {
-        "quick_timer": f"{p[0]}:{p[1]:02d}:{p[2]:02d}",
         "quick_timer_seconds": p[0] * 3600 + p[1] * 60 + p[2],
         "running": p[3] == 2,
         "state": p[3],

@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from ..extras import steps_csv
+from ..firmware.codecs import activity
 from .base import Feature
 
 
@@ -28,8 +29,8 @@ class History(Feature):
                 data["utc_offset_seconds"] = off
                 for r in data["records"]:
                     for k in ("start", "end"):
-                        e = r.get(f"{k}_epoch")
-                        if e:
+                        if r.get(k):
+                            e = activity.local_epoch(r[k])
                             r[f"{k}_utc"] = dt.datetime.fromtimestamp(e - off, dt.timezone.utc).isoformat()
         return data
 
@@ -52,7 +53,7 @@ class History(Feature):
             out.update({"other_records": len(other), "new_in_history_file": new_other, "history_file": str(hist)})
         if clear and records:
             on_disk = steps_csv.keys_in(path) | {k for k in steps_csv.keys_in(hist)}
-            missing = [r for r in records if (r["start_epoch"], r["end_epoch"]) not in on_disk]
+            missing = [r for r in records if steps_csv.key(r) not in on_disk]
             if missing:
                 raise RuntimeError(f"{len(missing)} record(s) not found in {path} after saving; not clearing")
             await self.w.clear_history()

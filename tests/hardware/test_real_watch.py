@@ -95,7 +95,7 @@ async def test_step_history_is_read_without_deleting(watch):
     data = await watch.history.read(limit=3)
     assert data["committed"] is False and len(data["records"]) == min(before, 3)
     for r in data["records"]:
-        assert "warnings" not in r and r["end_epoch"] >= r["start_epoch"] and r["steps"] >= 0
+        assert "warnings" not in r and r["end"] >= r["start"] and r["value"] >= 0
     after = (await watch.read("history"))["count"]
     assert after >= before  # nothing was removed
 

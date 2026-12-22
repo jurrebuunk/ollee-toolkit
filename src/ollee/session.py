@@ -62,8 +62,8 @@ class Session:
     async def detect_firmware(self) -> Firmware:
         """Read 0x2A and switch to the firmware entries for the reported version."""
         info = await self.read("version")
-        reported = info.get("firmware")
-        if reported:
+        reported = (info.get("hardware") or "") + (info.get("firmware") or "")  # e.g. 01.05.0000.01.11
+        if info.get("firmware"):
             self.firmware = resolve(reported)
             if not self.firmware.known:
                 log.warning("firmware %s has not been verified with this library: reads only "

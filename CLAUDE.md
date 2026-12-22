@@ -6,7 +6,7 @@ Read this, then README.md and docs/development.md. History per version: CHANGELO
 
 A complete, safe Python interface (library + `ollee` CLI) to the Ollee Watch firmware's BLE command set,
 with support per firmware version. It replaces the official app for day-to-day use; official-app parity
-(research/tracking/FEATURES.md, local only) is a checklist, not the definition of done. Goal 2 is Forge (custom faces) once Ollee
+(docs/status.toml "Official app features"; detail in research/tracking/FEATURES.md) is a checklist, not the definition of done. Goal 2 is Forge (custom faces) once Ollee
 ships Forge firmware. Supported now: firmware 00.01.11; other firmware is read-only unless forced.
 
 ## Working with the user
@@ -30,8 +30,8 @@ ships Forge firmware. Supported now: firmware 00.01.11; other firmware is read-o
 - After changing commands, quirks, settings or CLI commands: `python tools/gen_docs.py` (regenerates the
   tables in docs/protocol.md, docs/settings.md, docs/scripting.md and docs/quirks.md; a test checks it).
 - Public docs (README, docs/) are for users and for people building on the protocol: facts, not project
-  history or progress. Progress tracking (FEATURES.md, status.toml, gen_status.py, the status tiles) is
-  local in `research/tracking/`.
+  history. The README "Coverage" grids (tools/gen_status.py, docs/status.toml) show tiles only: no
+  percentages or estimates (the user asked). The detailed app-parity table is local in research/tracking/.
 - `--fake` never touches the real data/state dirs (main.py points XDG_*_HOME at a temp dir).
 - Exit codes: 0 ok, 1 error, 2 usage, 3 no reply, 4 Bluetooth, 5 unsupported firmware.
 

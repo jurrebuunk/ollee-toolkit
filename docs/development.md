@@ -52,7 +52,8 @@ nix/package.nix   the Nix package (used by flake.nix)
 5. Tests in `tests/cli` or `tests/firmware`, a write → verify → restore test in `tests/hardware`.
 6. Odd firmware behaviour goes in `firmware/quirks.py` (checked with `firmware.has_quirk(id)`), never as
    a hidden special case; file it with `python tools/file_quirk_issues.py --repo OWNER/NAME --apply`.
-7. `python tools/gen_docs.py`: regenerates the command table (`docs/protocol.md`), the settings bit table
+7. Update `docs/status.toml` if a settings field, face or app feature changed state, then
+   `python tools/gen_docs.py`: regenerates the README coverage grids, the command table (`docs/protocol.md`), the settings bit table
    (`docs/settings.md`), the CLI and `--json` tables (`docs/scripting.md`) and `docs/quirks.md`; a test
    fails while they are out of date. Changing a `--json` key or CLI flag after 1.0 is a breaking change.
 

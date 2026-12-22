@@ -224,12 +224,13 @@ def test_cli_screen_and_named_settings(capsys):
 def test_history_record_kinds():
     from ollee.firmware.codecs import activity
     rec = lambda t, a, b, v: b"".join(x.to_bytes(4, "big") for x in (t, a, b, v))  # noqa: E731
-    assert activity.decode_activity_record(rec(0, 100, 200, 42))["steps"] == 42
+    assert activity.decode_activity_record(rec(0, 100, 200, 42))["value"] == 42
     t = activity.decode_activity_record(rec(1, 7200, 10800, 2031))
-    assert t["kind"] == "temperature" and t["temperature_c"] == 20.31
-    assert activity.decode_activity_record(rec(2, 100, 0, 72))["bpm"] == 72
-    assert activity.decode_activity_record(rec(3, 100, 0, 9))["count"] == 9
-    assert activity.decode_activity_record(rec(6, 100, 100, 5))["kind"] == "stopwatch"
+    assert t["kind"] == "temperature" and t["value"] == 20.31
+    assert activity.decode_activity_record(rec(2, 100, 0, 72))["value"] == 72
+    assert activity.decode_activity_record(rec(3, 100, 0, 9))["value"] == 9
+    sw = activity.decode_activity_record(rec(6, 100, 100, 1500))
+    assert sw["kind"] == "stopwatch" and sw["value"] == 1.5
 
 
 async def test_save_splits_history_and_clears_only_when_all_saved(tmp_path):
@@ -244,6 +245,12 @@ async def test_save_splits_history_and_clears_only_when_all_saved(tmp_path):
     assert res["cleared"] and res["other_records"] == 2
     assert "temperature" in (tmp_path / "history.csv").read_text() and "heart_rate" in (tmp_path / "history.csv").read_text()
     assert (tmp_path / "steps.csv").read_text().count("\n") == 2  # header + the one step record
+    # CSV columns unchanged from earlier versions: raw value plus the unit column
+    hist = (tmp_path / "history.csv").read_text().splitlines()
+    assert hist[0] == "kind,start,end,start_epoch,end_epoch,value,temperature_c,bpm,count,type"
+    assert ",2031,20.31,,," in hist[1] and hist[1].startswith("temperature,")
+    steps_row = (tmp_path / "steps.csv").read_text().splitlines()[1]
+    assert steps_row.endswith(",1765000000,1765003600,500,0")
 
 
 def test_button_events():

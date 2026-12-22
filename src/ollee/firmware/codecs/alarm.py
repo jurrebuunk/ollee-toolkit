@@ -78,7 +78,7 @@ def encode_slots(slots: list[Decoded] | None) -> bytes:
 
 
 TRAILER = EMPTY_SLOT * 5  # 5 empty Multi-Alarm slots (what openOllee always sends)
-DAY_ALIASES = {
+DAY_PRESETS = {
     "daily": WEEKDAY_NAMES,
     "weekdays": WEEKDAY_NAMES[:5],
     "weekends": WEEKDAY_NAMES[5:],
@@ -88,8 +88,8 @@ DAY_ALIASES = {
 
 def parse_days(s: str) -> list[str]:
     s = s.strip().lower()
-    if s in DAY_ALIASES:
-        return list(DAY_ALIASES[s])
+    if s in DAY_PRESETS:
+        return list(DAY_PRESETS[s])
     out = []
     for part in s.split(","):
         p = part.strip()[:3].capitalize()

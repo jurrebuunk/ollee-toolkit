@@ -1,6 +1,7 @@
 """Regenerate docs from the firmware tables (single source of truth: the code).
 
-    python tools/gen_docs.py          # rewrite docs/quirks.md, the table in docs/protocol.md, the README status block + docs/status/*.svg
+    python tools/gen_docs.py          # rewrite docs/quirks.md, the generated tables in docs/protocol.md,
+                                      # docs/settings.md and docs/scripting.md, and the README coverage grids
     python tools/gen_docs.py --check  # exit 1 if they are out of date (used by the tests)
 """
 
@@ -139,7 +140,7 @@ def json_table() -> str:
     from ollee.firmware.codecs import activity
     keys = [k for k in activity.decode_activity_record(sample.ACTIVITY[0]) if k not in ("raw", "confidence")]
     rows.append(f"| history record (`ollee history`) | `0x28` | {', '.join(f'`{k}`' for k in keys)}, "
-                "plus per kind `temperature_c` / `bpm` / `count` / `stopwatch_ms` |")
+                "plus `start_utc`, `end_utc` |")
     rows += ["", "Every register also has `raw` (the payload as hex) and `confidence`."]
     return "\n".join(rows)
 
@@ -166,12 +167,26 @@ def main(argv: list[str]) -> int:
         docs / "scripting.md": _fill(_fill(read("scripting.md"), "cli", cli_table()), "json", json_table()),
         docs / "quirks.md": quirks_doc(),
     }
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("gen_status", ROOT / "tools" / "gen_status.py")
+    gen_status = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gen_status)
+    readme = ROOT / "README.md"
+    new_readme, grids = gen_status.readme_with_status(readme.read_text())
+    targets.update({readme: new_readme, **grids})
+    stale_svgs = [p for p in gen_status.OUT_DIR.glob("*.svg") if p not in targets]
+    if check and stale_svgs:
+        print("stale: " + ", ".join(str(p.relative_to(ROOT)) for p in stale_svgs))
+        return 1
+    for p in stale_svgs:
+        p.unlink()
     stale = [p for p, t in targets.items() if not p.exists() or p.read_text() != t]
     if check:
         for p in stale:
             print(f"out of date: {p.relative_to(ROOT)} (run python tools/gen_docs.py)")
         return 1 if stale else 0
     for p, t in targets.items():
+        p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(t)
     print("wrote " + ", ".join(str(p.relative_to(ROOT)) for p in targets))
     return 0

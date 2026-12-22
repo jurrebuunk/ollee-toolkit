@@ -1,0 +1,123 @@
+# Hand-maintained parts of the README coverage grids (docs/status/*.svg).
+# Commands, settings bits, history record types and quirks are read from the code.
+# Edit this file, then run:
+#     python tools/gen_docs.py
+#
+# state: done    = implemented in the toolkit (API + CLI), tested where possible
+#        known   = understood and documented (docs/firmware.md), not exposed
+#        partial = partly understood
+#        open    = not understood yet
+#        none    = nothing to do (unused, or only reachable on the watch itself)
+
+[[section]]
+title = "Settings fields"
+items = [
+  { name = "name tag", state = "done" },
+  { name = "backlight dim", state = "done" },
+  { name = "heart rate", state = "done" },
+  { name = "world time", state = "done" },
+  { name = "settings mask", state = "done" },
+  { name = "step goal", state = "done" },
+  { name = "backlight colour", state = "done" },
+  { name = "auto-sleep", state = "done" },
+  { name = "home offset", state = "done" },
+  { name = "latitude", state = "done" },
+  { name = "longitude", state = "done" },
+  { name = "clock format", state = "done" },
+  { name = "weekday labels", state = "done" },
+  { name = "alarm block", state = "done" },
+  { name = "multi-alarm", state = "done" },
+  { name = "bedtime", state = "done" },
+  { name = "weather", state = "done" },
+  { name = "weather extra", state = "none" },
+  { name = "tide interval", state = "done", note = "+0xea lunitidal interval for the Tide mode" },
+  { name = "faces table", state = "done" },
+  { name = "timer slots", state = "done", note = "local copy, like the official app (the watch can't report them)" },
+  { name = "databank record", state = "done" },
+]
+
+[[section]]
+title = "Watch faces"
+items = [
+  { name = "01 boot", state = "none" },
+  { name = "02 hello / PC", state = "done" },
+  { name = "03 battery", state = "none", note = "shows battery voltage; nothing to set (ollee status reads the battery)" },
+  { name = "04 clock", state = "done" },
+  { name = "05 alarm", state = "done" },
+  { name = "06 world time", state = "done" },
+  { name = "07 stopwatch", state = "done" },
+  { name = "08 set clock", state = "done" },
+  { name = "09 timer", state = "done" },
+  { name = "0A steps", state = "done" },
+  { name = "0B temperature", state = "done" },
+  { name = "0C heart rate", state = "done" },
+  { name = "0D counter", state = "done" },
+  { name = "0E flashlight", state = "none", note = "nothing to set; used by flash_on_alarm" },
+  { name = "0F ping", state = "none" },
+  { name = "10 blackjack", state = "none" },
+  { name = "11 sun & moon", state = "done" },
+  { name = "12 poker", state = "none" },
+  { name = "13 multi-alarm", state = "done" },
+  { name = "14 weather", state = "done" },
+  { name = "15 databank", state = "done" },
+]
+
+[[section]]
+title = "Official app features"
+items = [
+  { name = "Firmware version", state = "done" },
+  { name = "Battery voltage + % estimate", state = "done" },
+  { name = "Read alarm / hourly chime", state = "done" },
+  { name = "Read settings", state = "done" },
+  { name = "Read backlight colour", state = "done" },
+  { name = "Read world time offset", state = "done" },
+  { name = "Read enabled faces + favorite + order", state = "done" },
+  { name = "Read quick timer", state = "done" },
+  { name = "Sync time + timezone + location", state = "done" },
+  { name = "Alarm: days, chime hours, snooze, tone, test", state = "done" },
+  { name = "Quick timer, 10 interval slots, start", state = "done" },
+  { name = "World time offset keeps labels", state = "done" },
+  { name = "Show / hide / order faces, favorite", state = "done" },
+  { name = "Name tag read", state = "done" },
+  { name = "Name tag", state = "done" },
+  { name = "Notification badge keeps world time", state = "done" },
+  { name = "Auto-sleep setting", state = "done" },
+  { name = "Backlight colour", state = "done" },
+  { name = "Custom weekday labels", state = "done" },
+  { name = "Remote actions light, clock, name tag, alarm, steps", state = "done" },
+  { name = "One-shot app-style sync: time, location, weather, history to CSV", state = "done" },
+  { name = "Tide mode: lunitidal interval Sun, Moon & Tide face", state = "done" },
+  { name = "Settings named from the firmware auto return, face animation, counter/stopwatch log, sync beep, step correction, double flick, …", state = "done" },
+  { name = "Multi-Alarm face: 5 slots time, off / on every day / once, sound", state = "done" },
+  { name = "Alarm writes keep the Multi-Alarm slots", state = "done" },
+  { name = "Databank entries 10 × 20 chars, icon", state = "done" },
+  { name = "Weather face: 5-day forecast", state = "done" },
+  { name = "Heart Rate face setting 5/10/20/30", state = "done" },
+  { name = "Daily step goal", state = "done" },
+  { name = "Step-goal sound, temperature log, clock format 12h/24h", state = "done" },
+  { name = "Backlight dimming 0–8", state = "done" },
+  { name = "Backlight live preview / save + show", state = "done" },
+  { name = "BLE always on toggle", state = "done" },
+  { name = "Mute, lift-to-light, night mode, flash on alarm, random backlight, motion sensor", state = "done" },
+  { name = "Bedtime motion sensor off at an hour until a button press", state = "done" },
+  { name = "All app settings CONFIG_* flags", state = "done" },
+  { name = "Restore from backup only what differs; not timer; incl. databank, Multi-Alarm, face settings", state = "done" },
+  { name = "Step history read, no delete", state = "done" },
+  { name = "Step history: save to CSV, then clear", state = "done" },
+  { name = "Temperature history hourly and heart-rate measurements", state = "done" },
+  { name = "Today's steps / live values", state = "none" },
+  { name = "Apple Health / Google Health export", state = "none" },
+  { name = "Ollee account / cloud", state = "none" },
+  { name = "Background sync", state = "none" },
+  { name = "Firmware update", state = "none" },
+]
+
+[[section]]
+title = "Forge (waiting for Ollee firmware)"
+items = [
+  { name = "BLE service", state = "open", note = "C6FB0001-...; absent on firmware 00.01.11" },
+  { name = "push / listen", state = "open" },
+  { name = "check / build", state = "open", note = "8158-byte limit, terser" },
+  { name = "install face", state = "open" },
+  { name = "databank", state = "done", note = "databank write works today (0x3B)" },
+]

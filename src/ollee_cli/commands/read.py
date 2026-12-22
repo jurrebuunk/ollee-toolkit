@@ -59,13 +59,15 @@ async def cmd_history(args) -> int:
         for r in data["records"]:
             k = r.get("kind")
             if k == "steps":
-                print(f"  {r['start']}  ->  {r['end']}  {r['steps']:>6} steps")
+                print(f"  {r['start']}  ->  {r['end']}  {r['value']:>6} steps")
             elif k == "temperature":
-                print(f"  {r['start']}  ->  {r['end']}  {r['temperature_c']:>6} °C")
+                print(f"  {r['start']}  ->  {r['end']}  {r['value']:>6} °C")
             elif k == "heart_rate":
-                print(f"  {r['start']}  {r['bpm']:>6} bpm (heart rate)")
+                print(f"  {r['start']}  {r['value']:>6} bpm (heart rate)")
             elif k == "counter":
-                print(f"  {r['start']}  {r['count']:>6} (counter)")
+                print(f"  {r['start']}  {r['value']:>6} (counter)")
+            elif k == "stopwatch":
+                print(f"  {r['start']}  {r['value']:>9} s (stopwatch)")
             elif k:
                 print(f"  {r['start']}  {k}: {r['value']}")
             else:

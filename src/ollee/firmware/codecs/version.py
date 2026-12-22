@@ -26,8 +26,10 @@ def decode_version(p: bytes) -> Decoded:
     out: Decoded = {
         "firmware": _ascii_field(p, FW_SLICE),
         "hardware": _ascii_field(p, HW_SLICE),
-        "reported": m.group().decode() if m else None,  # hardware + firmware as the watch sends it
     }
+    if out["firmware"] is None and m:  # the version string elsewhere in the payload: hw (8) + fw (8)
+        full = m.group().decode()
+        out.update(firmware=full[8:], hardware=full[:8])
     if len(p) >= BATTERY_OFFSET + 2:
         mv = be(p[BATTERY_OFFSET : BATTERY_OFFSET + 2])
         pct = (mv - BATTERY_EMPTY_MV) * 100 / (BATTERY_FULL_MV - BATTERY_EMPTY_MV)

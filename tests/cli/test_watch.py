@@ -32,7 +32,7 @@ async def test_config_weekdays_faces():
         wd = await w.read("weekdays")
         f = await w.read("faces")
     assert c["autosleep"] is False and c["autosleep_seconds"] == 120
-    assert wd["world_time_offset"] == "+9:00"
+    assert wd["world_time_offset_seconds"] == 9 * 3600
     assert wd["weekday_labels"][0] == "MO"
     disabled = {x["name"] for x in f["faces"] if not x["shown"]}
     assert disabled == {"alarm", "stopwatch", "timer", "sun_moon", "world_time"}
@@ -45,7 +45,7 @@ def test_config_autosleep_bit():
 
 def test_negative_world_offset():
     d = weekdays_codec.decode_weekdays(bytes.fromhex("FFFFABA0") + b"MOTUWETHFRSASU")
-    assert d["world_time_offset"] == "-6:00"
+    assert d["world_time_offset_seconds"] == -6 * 3600
 
 
 async def test_backup_has_every_register():
@@ -109,7 +109,6 @@ REAL_FACES = bytes.fromhex(
 
 def test_real_version_split_and_battery():
     v = version_codec.decode_version(REAL_VERSION)
-    assert v["reported"] == "01.05.0000.01.11"
     assert v["hardware"] == "01.05.00" and v["firmware"] == "00.01.11"
     assert v["battery_mv"] == 2827 and v["battery_percent"] == 71
 
@@ -132,7 +131,7 @@ def test_real_faces_all_enabled_steps_favorite():
 def test_timer_quick_and_slots():
     assert timer_codec.decode_timer(bytes.fromhex("00050000"))["quick_timer_seconds"] == 300
     t = timer_codec.decode_timer(bytes.fromhex("00012801") + (90).to_bytes(4, "little") + bytes(36))
-    assert t["quick_timer"] == "0:01:40" and t["interval_slots_seconds"][:2] == [90, 0]
+    assert t["quick_timer_seconds"] == 100 and t["interval_slots_seconds"][:2] == [90, 0]
 
 
 async def test_activity_reads_without_deleting():
@@ -140,7 +139,7 @@ async def test_activity_reads_without_deleting():
     async with Watch(link) as w:
         a = await w.history.read()
     assert a["count"] == 2
-    assert [r["steps"] for r in a["records"]] == [1234, 567]
+    assert [r["value"] for r in a["records"]] == [1234, 567]
     assert all(f.target != 0x2D for f in link.writes)
     async with Watch(link) as w:  # still there on the next connection
         assert (await w.history.read())["count"] == 2

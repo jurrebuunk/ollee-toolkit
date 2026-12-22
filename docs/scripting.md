@@ -75,17 +75,17 @@ With `--json`, errors are also printed to stdout as `{"error": "…", "exit_code
 |---|---|---|
 | `clock` | `0x24` | `watch_time`, `utc_offset_seconds`, `drift_seconds` |
 | `history` | `0x27` | `count` |
-| `version` | `0x2A` | `firmware`, `hardware`, `reported`, `battery_mv`, `battery_percent` |
+| `version` | `0x2A` | `firmware`, `hardware`, `battery_mv`, `battery_percent` |
 | `alarm` | `0x2B` | `rings_today`, `hourly_chime`, `snooze`, `time`, `days`, `chime_tone`, `snooze_minutes`, `chime_hours`, `multi_alarm[].{slot, time, state, sound}` |
-| `timer` | `0x2C` | `quick_timer`, `quick_timer_seconds`, `running`, `state` |
+| `timer` | `0x2C` | `quick_timer_seconds`, `running`, `state` |
 | `nametag` | `0x2E` | `text` |
 | `face_settings` | `0x30` | `step_goal`, `heart_rate_setting` |
 | `settings` | `0x32` | `mask`, `autosleep_seconds`, `backlight_color`, `bits_set`, `motion_sensor`, `auto_return`, `temperature_log`, `gestures`, `mute`, `goal_sound`, `autosleep`, `heart_rate_tilt`, `face_animation`, `hold_for_home`, `ble_always_on`, `counter_log`, `stopwatch_log`, `lift_to_light`, `bluetooth_chime`, `step_accuracy`, `flash_on_alarm`, `bluetooth_tap`, `favorite_glance`, `flip_snooze`, `night_mode`, `random_backlight`, `screensaver`, `light`, `clock_format`, `backlight_dim`, `bedtime_hour` |
-| `weekdays` | `0x35` | `world_time_offset_seconds`, `world_time_offset`, `weekday_labels` |
+| `weekdays` | `0x35` | `world_time_offset_seconds`, `weekday_labels` |
 | `faces` | `0x37` | `faces[].{id, name, shown, favorite, slot}` |
 | `connection_interval` | `0x39` | `connection_interval_ms` |
 | `databank` | `0x3C` | `entries[].{slot, icon, text, empty}` |
-| history record (`ollee history`) | `0x28` | `type`, `kind`, `start`, `end`, `start_epoch`, `end_epoch`, `value`, `steps`, plus per kind `temperature_c` / `bpm` / `count` / `stopwatch_ms` |
+| history record (`ollee history`) | `0x28` | `type`, `kind`, `start`, `end`, `value`, plus `start_utc`, `end_utc` |
 
 Every register also has `raw` (the payload as hex) and `confidence`.
 <!-- json:end -->
@@ -119,11 +119,13 @@ Each write command prints an object keyed by what it changed (`settings`, `alarm
 
 ### History
 
-`ollee history --json` returns `{"count", "records": [...]}`. Each record has `type`, `kind` (`steps`,
-`temperature`, `heart_rate`, `counter`, `stopwatch`), `start`/`end` (watch-local ISO time),
-`start_epoch`/`end_epoch`, `start_utc`/`end_utc`, `value`, and one key for the kind: `steps`,
-`temperature_c`, `bpm`, `count` or `stopwatch_ms`. Reading deletes nothing; `ollee history --save --clear`
-saves to CSV and only then deletes.
+`ollee history --json` returns `{"count", "utc_offset_seconds", "records": [...]}`. Each record has:
+
+- `kind`: `steps`, `temperature`, `heart_rate`, `counter` or `stopwatch` (`type` is the firmware's number)
+- `value` in the kind's unit: steps, °C, bpm, the count, or seconds
+- `start` / `end`: watch-local time as the watch shows it; `start_utc` / `end_utc`: the same moment in UTC
+
+Reading deletes nothing; `ollee history --save --clear` saves to CSV and only then deletes.
 
 ## Examples
 

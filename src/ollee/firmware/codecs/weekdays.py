@@ -22,7 +22,6 @@ def decode_weekdays(p: bytes) -> Decoded:
     names = p[4:].decode("ascii", "replace")
     return {
         "world_time_offset_seconds": off,
-        "world_time_offset": fmt_offset(off),
         "weekday_labels": [names[i : i + 2] for i in range(0, len(names), 2)],
     }
 
